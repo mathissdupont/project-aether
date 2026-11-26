@@ -1,0 +1,15 @@
+{
+  "name": "@aether/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./economy": "./src/economy.ts",
+    "./production": "./src/production.ts",
+    "./npc": "./src/npc.ts",
+    "./work": "./src/work.ts",
+    "./travel": "./src/travel.ts",
+    "./organizations": "./src/organizations.ts"
+  }
+}

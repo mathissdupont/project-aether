@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "one_production_operation_per_kind" ON "inventory_operations" USING btree ("production_job_id","kind") WHERE "inventory_operations"."production_job_id" IS NOT NULL;

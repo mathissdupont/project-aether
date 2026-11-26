@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Applied migration checksums depend on exact bytes across Windows and Linux.
+db/migrations/*.sql -text

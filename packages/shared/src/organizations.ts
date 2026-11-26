@@ -1,0 +1,11 @@
+import {z} from 'zod';
+import {positiveUnits} from './economy';
+export const organizationCreateInput=z.object({name:z.string().trim().min(3).max(60).regex(/^[\p{L}\p{N} '\u2019.-]+$/u,'Ad harf, sayı ve boşluk içerebilir.'),kind:z.enum(['company','guild','association'])}).strict();
+export const organizationInviteInput=z.object({characterId:z.string().uuid()}).strict();
+export const organizationRoleInput=z.object({role:z.enum(['steward','member'])}).strict();
+export const organizationMoneyInput=z.object({amount:positiveUnits}).strict();
+export const organizationPaymentInput=z.object({recipientId:z.string().uuid(),amount:positiveUnits}).strict();
+export type OrganizationRole='owner'|'steward'|'member';
+export type OrganizationSummary={id:string;name:string;kind:'company'|'guild'|'association';settlementId:string;ownerId:string;ownerName:string;status:'active'|'closed';memberCount:number};
+export type OrganizationsDto={characterId:string;directory:OrganizationSummary[];mine:(OrganizationSummary&{role:OrganizationRole})[];invitations:{id:string;organizationId:string;organizationName:string;expiresAt:string}[]};
+export type OrganizationDto=OrganizationSummary&{myRole:OrganizationRole;balance:string;members:{id:string;characterId:string;name:string;role:OrganizationRole}[];invitations:{id:string;characterId:string;name:string;expiresAt:string}[];history:{id:string;type:string;actorName:string;subjectName:string|null;amount:string|null;createdAt:string}[]};

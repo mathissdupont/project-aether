@@ -1,0 +1,15 @@
+{
+  "name": "@aether/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./clock": "./src/clock.ts",
+    "./economy": "./src/economy.ts",
+    "./production": "./src/production.ts",
+    "./work": "./src/work.ts",
+    "./travel": "./src/travel.ts",
+    "./organizations": "./src/organizations.ts"
+  }
+}

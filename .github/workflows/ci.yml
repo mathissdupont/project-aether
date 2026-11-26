@@ -1,0 +1,44 @@
+name: Aether checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: aether_owner
+          POSTGRES_PASSWORD: ci-only-owner
+          POSTGRES_DB: aether
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aether_owner -d aether"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL_UNPOOLED: postgresql://aether_owner:ci-only-owner@localhost:54329/aether
+      DATABASE_URL: postgresql://aether_app:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@localhost:54329/aether
+      APP_DB_PASSWORD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      INTERNAL_SERVICE_SECRET: ci-only-not-a-production-secret-123456789
+      WEB_ORIGIN: http://localhost:5173
+      AUTH_MODE: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run repo:check
+      - run: npm run db:migrate
+      - run: npm run db:roles
+      - run: npm run db:seed
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:integration
+      - run: npm run build
+      - run: npm run test:smoke
+      - run: npm run economy:reconcile
+      - run: npm audit --audit-level=high

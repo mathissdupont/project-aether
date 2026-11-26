@@ -1,0 +1,109 @@
+# Project Aether HTTP API
+
+## M7 kuruluş rotaları
+
+Güncel sağlık yanıtı milestone **7**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
+
+| Yöntem / rota | Gövde veya veri / yetki |
+| --- | --- |
+| GET `/organizations?q=...` | En fazla 50 genel özet, kendi üyeliklerin ve kendi geçerli davetlerin |
+| GET `/organizations/:id` | Üyelere özel kasa, üyeler ve son 50 eylem; bekleyen davetler yalnız sahibine |
+| POST `/organizations` | `{name,kind}`; `company`, `guild`, `association`; sıfır kasa; 201 `{characterId,organizationId}` |
+| POST `/organizations/:id/invitations` | `{characterId}`; yalnız sahip; 201 `{characterId,organizationId,invitationId}` |
+| POST `/organization-invitations/:id/accept` veya `/decline` | `{}`; yalnız davet edilen |
+| POST `/organization-invitations/:id/revoke` | `{}`; yalnız kuruluş sahibi |
+| POST `/organizations/:id/members/:characterId/role` | `{role}`; `steward` veya `member`; yalnız sahip |
+| POST `/organizations/:id/members/:characterId/transfer` | `{}`; sahipliği aktif üyeye devret; eski sahip üye olur |
+| POST `/organizations/:id/members/:characterId/remove` | `{}`; yalnız sahip; sahip çıkarılamaz |
+| POST `/organizations/:id/members/:characterId/leave` | `{}`; yalnız kendi normal/yönetici üyeliği |
+| POST `/organizations/:id/deposit` | `{amount}`; aktif üyenin kendi cüzdanından ortak kasaya |
+| POST `/organizations/:id/payment` | `{recipientId,amount}`; sahip/yönetici, yalnız aktif üyeye |
+| POST `/organizations/:id/close` | `{}`; yalnız sahip, kasa sıfır olmalı |
+
+Başkasının kimliğini sorguya eklemek veri sahibini değiştirmez. Kuruluş mutasyonları seyahatteyken reddedilir. Yetki 403, bulunamayan kaynak 404; kapanmış kaynak, kapasite sınırı, yinelenen üyelik/davet veya çözülmemiş sahiplik 409'dur. Para komutları `{characterId,organizationId,transactionId}` döndürür. Kuruluş adına ürün/üretim/pazar komutu yoktur. Önceki modüllerin rotaları aşağıdadır.
+
+JSON, `/api/v1` öneki. Hatalar `{ "error": { "code": "...", "message": "..." } }` biçimindedir. 400 doğrulama, 401 oturum/servis kimliği, 403 yetki/CSRF/Origin, 404 kaynak, 409 aktif karakter/işlem çakışması, 413 gövde limiti, 429 hız sınırıdır. SQL hata ayrıntıları dönmez. Yanıtlar `Cache-Control: no-store` taşır.
+
+| Yöntem / rota | Amaç | Kimlik |
+| --- | --- | --- |
+| GET `/health` | DB erişimini de kontrol eden sağlık | Genel |
+| GET `/world` | Dünya, saat, devlet, bölge, yerleşim DTO'ları | Genel |
+| GET `/provinces/:id` | Komşular, yerleşim, kaynak türleri ve açık NPC kimlikleri | Genel |
+| GET `/events?cursor=<uuid>&provinceId=<uuid>` | Yalnız genel olaylar, 20 kayıt ve `nextCursor` | Genel |
+| POST `/auth/register` | `{name,email,password}` | Yalnız yerel adaptör |
+| POST `/auth/login` | `{email,password}` | Yalnız yerel adaptör |
+| GET `/auth/session` | Oturuma bağlı CSRF anahtarı | Oturum |
+| POST `/auth/logout` | `{}`; yerel oturum iptali | Oturum + CSRF |
+| GET `/me` | Hesap sahibinin profil ve aktif karakteri | Oturum |
+| GET `/me/history` | Hesap sahibinin karakter geçmişi | Oturum |
+| POST `/characters` | `{name,settlementId,startPath}` | Oturum + CSRF + işlem anahtarı |
+| POST `/characters/:id/retire` | `{}`; malik + aktif karakter denetimi | Oturum + CSRF + işlem anahtarı |
+| POST `/internal/simulation/run-due` | Checkpoint + sınırlı seyahat/üretim/NPC döngüsü | HMAC servis kimliği |
+| POST `/internal/simulation/neon-trigger` | Checkpoint + sınırlı seyahat/üretim/NPC döngüsü | Yalnız Neon adaptöründeki doğrulanmış edge başlığı |
+
+Yerel mutasyonlarda `Origin: http://localhost:5173`, `Content-Type: application/json`, `Cookie: aether_session=...` ve `X-CSRF-Token` gerekir. Karakter komutları `Idempotency-Key: <uuid>` taşır; aynı istek tekrarında aynı anahtar kullanılmalıdır. `startPath`: `citizen`, `independent`, `stateless`. İsim 3–40 Unicode harf/boşluk/kesme karakteridir. Parola 12–128 karakterdir. Bilinmeyen komut alanları reddedilir.
+
+Neon modunda tarayıcı auth SDK'sı ile oturum açar; Better Auth JWT plugin'inin `/token` yanıtını `Authorization: Bearer <jwt>` olarak API'ye ekler. Oyun API'si Neon Auth çerezini doğrudan kabul etmez. Üretimde CORS tek `WEB_ORIGIN` ile sınırlandırılır.
+
+Olay sayfalaması `(occurred_at,id)` sırasını kullanır; payload ve private olaylar dönmez. DB zamanları ISO UTC metinleridir. Oyun zamanı başlangıçtan geçen tam saniyedir; takvim yardımcıları bunu 365 günlük takvime çevirir.
+
+Servis imzası: `hex(HMAC_SHA256(INTERNAL_SERVICE_SECRET, timestamp + "\n" + rawBody))`; başlıklar `X-Aether-Timestamp` (Unix milisaniye) ve `X-Aether-Signature`. Gövde veya zaman damgasındaki herhangi bir değişiklik imzayı geçersiz kılar. Sunucu zamanı kullanılır; istemci tur indeksi ya da oyun saati atayamaz.
+
+## M2 ekonomi rotaları
+
+Tüm rotalar oturum ve aktif karakter gerektirir. POST'lar ayrıca Origin/JSON, yerelde CSRF ve `Idempotency-Key` ister. Gönderen kimliği oturumun aktif karakterinden bulunur; istemci `senderId`, `balance` veya `playerId` atayamaz. Miktar/fiyat/tutar JSON'da pozitif, başında sıfır bulunmayan **metinlerdir**. Örnek: `"9007199254740993"`. Üst sınır 9223372036854775807'dir; emir toplamı da bu sınırı aşamaz. Kesir ve bilimsel gösterim reddedilir.
+
+| Yöntem / rota | İstek veya yanıt |
+| --- | --- |
+| GET `/economy` | Yalnız kendi karakterinin bakiye, yerel stok ve son 50 para hareketi |
+| GET `/economy/recipients?q=...` | İsim veya tam UUID ile en fazla 30 aktif alıcı; para/bakiye bilgisi içermez |
+| POST `/economy/transfers` | `{recipientId,amount}`; aynı dünyadaki aktif karaktere para |
+| POST `/economy/stock-transfers` | `{recipientId,itemId,quantity}`; aynı yerleşimde ürün |
+| GET `/market` | Yerleşimdeki en eski 100 açık emir ve kendi son 50 emrin |
+| POST `/market/orders` | `{itemId,quantity,unitPrice}`; gerçek stok rezerve edilir |
+| POST `/market/orders/:id/buy` | `{}`; emrin tamamını alır; ödeme ve teslimat atomiktir |
+| POST `/market/orders/:id/cancel` | `{}`; yalnız emrin sahibi; rezervasyonu çözer |
+
+Ekonomi DTO'ları tüm tutar ve miktarları metin döndürür; frontend `Number` ile dönüştürmez. NPC alıcı/satıcılar `isNpc` ile etiketlidir. Para transferi yanıtındaki `transactionId` ledger transaction'ına, doğrudan ürün aktarımındaki aynı alan stok operasyonuna referanstır. Satış komutları `orderId` döndürür.
+
+İş kuralları çakışmalarında 409: `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `ORDER_CLOSED`, `LOCAL_DELIVERY_ONLY`, `INACTIVE_CHARACTER`, `AMOUNT_LIMIT`, `IDEMPOTENCY_CONFLICT`. Yabancı emri iptal 403; kendine aktarım/satın alma 400. Sonuç istemciye ulaşmamışsa aynı içerikle aynı işlem anahtarı tekrar kullanılmalıdır. Başarılı komutlar makbuzdan döner; başarısız transaction'ın makbuzu yazılmaz.
+
+## M3 üretim rotaları
+
+Bütün rotalar oturum ve aktif karakter gerektirir; mutasyonlar ekonomiyle aynı Origin/CSRF/idempotency korumasını kullanır. İstemci karakter, süre, sonuç, çıktı veya durum atayamaz. Bilinmeyen alanlar reddedilir.
+
+| Yöntem / rota | İstek veya yanıt |
+| --- | --- |
+| GET `/production` | Kendi yerleşimindeki alanın doluluğu/kapasitesi; son tarif sürümleri, yerel ayrılabilir kaynak ve bir parti için uygunluk; kendi son 30 işi; `serverNow` ve `speed` |
+| POST `/production/jobs` | `{siteId,recipeId,batches}`; `batches` 1–100 arasında kanonik pozitif tam sayı metni; 201 `{characterId,jobId}` |
+| POST `/production/jobs/:id/cancel` | `{}`; yalnız kendi devam eden işi; 200 `{characterId,jobId}` |
+
+İş DTO'su başlangıç/bitiş zamanlarını, tarif sürümünü, partiyle ölçeklenmiş girdi/çıktıları, durumu, deneme sayısını ve sonraki deneme zamanını içerir. Genel olay listesi üretimin özel olaylarını döndürmez. URL'ye başka karakter kimliği eklemek veri sahibini değiştirmez. Kaynak miktarı üretime uygun tek havuzda ayrılabilir miktardır; dünyanın tüm gizli kapasitesi açılmaz.
+
+Ekonomi stok DTO'sundaki `reserved` satış, üretim girdileri ve M6 seyahat yükünü kapsar. `incoming` üretim çıktısı için ayrılan kapasitedir; `quantity` ve `available` değerlerine dahil değildir. Bütün stok miktarları JSON'da metindir. Tarif süresi oyun saniyesi, zaman damgaları ISO UTC'dir. Sayaç dolması sunucuda tamamlanma anlamına gelmez.
+
+Önemli hatalar: 409 `PRODUCTION_ACTIVE`, `SITE_BUSY`, `TECHNOLOGY_REQUIRED`, `RESOURCE_DEPLETED`, `INSUFFICIENT_STOCK`, `OUTPUT_CAPACITY`, `PRODUCTION_CLOSED`; 403 `SKILL_REQUIRED` veya yabancı iş iptali; 404 `SITE_NOT_FOUND`, `RECIPE_NOT_FOUND`, `PRODUCTION_NOT_FOUND`. Genel tamamla/zaman ilerlet rotası yoktur. İç servisler gerçek sunucu saatiyle en fazla 25 işi tarar. [İşçi, hata ve rezervasyon sözleşmesi](PRODUCTION.md).
+
+## M4 NPC faaliyetleri
+
+Genel NPC adına komut verme veya karar audit'ini okuma rotası yoktur. NPC eylemleri mevcut domain komutlarıyla güvenilir işçide çalışır. İç döngü yanıtı üretim raporuna ek olarak `npcs: {scanned,applied,blocked,failed,idle,skipped,hasMore}` sayacı döndürür; varsayılan en fazla 10 NPC değerlendirilir. İstemci `npcId`, karar, tohum veya sunucu saati atayamaz.
+
+Mevcut genel `GET /events?provinceId=<uuid>` doğrulanmış `npc.produce`, `npc.sell`, `npc.buy`, `npc.production.completed` faaliyetlerini de içerebilir. Bunlar olayın sade başlığı ve mevcut genel DTO alanlarıdır. Özel `npc.decision`, tohum, gözlem özeti, kişilik/hedef, bakiye ve envanter genel yanıta dahil değildir. Yerel hareketlilik paneli bu rotayı kullanır; ayrı bir gizli bilgi endpoint'i açılmaz. [NPC sözleşmesi](NPC.md).
+
+## M5 ilk kazanç
+
+GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 10 teslimatını döndürür. POST `/work/orders/:id/deliver` yalnız `{quantity}` ("1"–"20") alır; ekonomiyle aynı Origin/CSRF/idempotency korumasını kullanır. Yanıt `{characterId,deliveryId,transactionId}`. Başka yerleşim 404; stok/talep/bütçe yetersizliği 409. Fiyat, ödeme, taraflar ve saat sunucuda belirlenir. Başka karakterin geçmişi sorgu alanıyla seçilemez. Para hareketinde `kind='procurement'` ve karşı taraf yerel tedarik bütçesidir. [Başlangıç finansmanı ve transaction sözleşmesi](WORK.md).
+
+## M6 seyahat
+
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 6'dır.
+
+| Yöntem / rota | İstek veya yanıt |
+| --- | --- |
+| GET `/travel` | Kendi `locationId`, `homeId`, `serverNow`, `speed`, `canDepart`, `unavailableReason`, bağlantılı güncel `routes`, `active`, son 20 terminal `history`, tüm yerleşimlerdeki yalnız kendi pozitif `stores` |
+| POST `/travel` | `{routeId,cargo?:[{itemId,quantity}]}`; quantity pozitif kanonik metin; en fazla 8 farklı ürün ve toplam 20 adet; 201 `{characterId,journeyId}` |
+| POST `/travel/:id/cancel` | `{}`; yalnız kendi devam eden yolculuğu; 200 `{characterId,journeyId}` |
+
+Rota türü `land`/`sea`; süre oyun saniyesi ve çizgi harita koordinatlarıdır. Yolculuk `travelling`, `arrived`, `cancelled`, `failed` olabilir. Başlangıç/varış/sonuç zamanı ISO UTC, yük ve depo miktarları metindir. `GET /me` karakteri fiziksel `settlementId` ve ilk ikamet `homeSettlementId` döndürür; vatandaşlık aynı kalır. Ekonomi ve çalışma sorguları fiziksel konumu kullanır.
+
+409 `TRAVELLING`, `PRODUCTION_ACTIVE`, `ROUTE_UNAVAILABLE`, `INSUFFICIENT_STOCK`, `AMOUNT_LIMIT`, `JOURNEY_CLOSED`; 404 `JOURNEY_NOT_FOUND`; 403 yabancı yolculuk iptali. Eskimiş rota sürümüyle yeni kalkış reddedilir. Sorguya başka karakter kimliği eklemek veri sahibini değiştirmez. `travel.*` olayları özeldir. Genel tamamla/zaman ilerlet rotası yoktur. İç döngü `travel: {scanned,arrived,retried,failed,skipped,hasMore}` raporu da döndürür. [Tam işlem ve zaman sözleşmesi](TRAVEL.md).

@@ -1,0 +1,41 @@
+-- Run as the migration owner after each schema migration.
+GRANT USAGE ON SCHEMA public TO aether_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM aether_app;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO aether_app;
+GRANT INSERT ON player_profiles, local_accounts, sessions, characters,
+  character_skills, citizenships, character_lifecycle, domain_events,
+  outbox_events, command_receipts, world_ticks, auth_rate_limits TO aether_app;
+GRANT UPDATE (auth_subject) ON player_profiles TO aether_app;
+GRANT UPDATE (status,settlement_id) ON characters TO aether_app;
+GRANT UPDATE ON auth_rate_limits TO aether_app;
+GRANT DELETE ON sessions, auth_rate_limits TO aether_app;
+GRANT INSERT (id,world_id,character_id) ON ledger_accounts TO aether_app;
+GRANT INSERT (id,character_id,settlement_id,item_id) ON inventories TO aether_app;
+GRANT INSERT (id,world_id,actor_id,kind,reference,metadata) ON ledger_transactions TO aether_app;
+GRANT INSERT (id,transaction_id,account_id,delta) ON ledger_entries TO aether_app;
+GRANT INSERT (id,actor_id,kind,production_job_id) ON inventory_operations TO aether_app;
+GRANT INSERT ON inventory_movements, stock_reservations, market_orders TO aether_app;
+GRANT UPDATE (status) ON stock_reservations TO aether_app;
+GRANT UPDATE (status,buyer_id,transaction_id) ON market_orders TO aether_app;
+GRANT INSERT (id,character_id,site_id,recipe_id,recipe_version,definition,batches,started_at,due_at,next_attempt_at) ON production_jobs TO aether_app;
+GRANT UPDATE (status,attempts,last_error_code,next_attempt_at,finished_at,result_operation_id) ON production_jobs TO aether_app;
+GRANT INSERT ON production_inputs,production_outputs,production_sources TO aether_app;
+GRANT UPDATE (status) ON production_outputs,production_sources TO aether_app;
+GRANT UPDATE (next_decision_at,decision_sequence) ON npc_profiles TO aether_app;
+GRANT INSERT (id,npc_id,sequence,tick_index,algorithm_version,random_seed,observation_hash,action,outcome,reason,input,result,decided_at) ON npc_decisions TO aether_app;
+GRANT UPDATE (delivered) ON procurement_orders TO aether_app;
+GRANT INSERT (id,order_id,seller_id,quantity,payment,transaction_id) ON procurement_deliveries TO aether_app;
+GRANT INSERT (id,character_id,route_id,from_id,to_id,duration_game_seconds,started_at,due_at,next_attempt_at) ON journeys TO aether_app;
+GRANT UPDATE (status,finished_at,finished_in_xid,next_attempt_at,attempts,last_error_code) ON journeys TO aether_app;
+GRANT INSERT (id,journey_id,source_id,destination_id,reservation_id,quantity,hold_operation_id) ON travel_cargo TO aether_app;
+GRANT UPDATE (final_operation_id) ON travel_cargo TO aether_app;
+GRANT INSERT (transport_cargo_id) ON inventory_operations TO aether_app;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT INSERT (id,world_id,settlement_id,name,name_key,kind,owner_id) ON organizations TO aether_app;
+GRANT UPDATE (owner_id,status) ON organizations TO aether_app;
+GRANT INSERT (id,organization_id,character_id,role) ON organization_memberships TO aether_app;
+GRANT UPDATE (role,status,ended_at) ON organization_memberships TO aether_app;
+GRANT INSERT (id,organization_id,character_id,invited_by,expires_at) ON organization_invitations TO aether_app;
+GRANT UPDATE (status) ON organization_invitations TO aether_app;
+GRANT INSERT (id,organization_id,actor_id,subject_id,type,amount,transaction_id) ON organization_actions TO aether_app;
+GRANT INSERT (organization_id,kind) ON ledger_accounts TO aether_app;

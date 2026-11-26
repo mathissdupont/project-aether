@@ -1,0 +1,83 @@
+{
+  "name": "project-aether",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @aether/api\" \"npm run dev -w @aether/web\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:smoke": "tsx scripts/smoke-build.ts",
+    "dev:grant": "tsx scripts/dev-grant.ts",
+    "economy:reconcile": "tsx scripts/reconcile.ts",
+    "simulation:run": "tsx scripts/run-simulation.ts",
+    "map:generate": "tsx scripts/generate-map.ts",
+    "map:preview": "tsx scripts/preview-map.ts",
+    "build": "npm run build -w @aether/web && npm run build -w @aether/api",
+    "db:up": "docker compose up -d --wait",
+    "db:migrate": "tsx db/migrate.ts",
+    "db:seed": "tsx db/seeds/run.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:roles": "tsx db/roles.ts",
+    "setup:local": "tsx scripts/setup-local.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:integration && npm run build && npm run test:smoke && npm run economy:reconcile",
+    "repo:check": "tsx scripts/check-public-source.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/alegreya": "^5.3.0",
+    "@fontsource-variable/ysabeau-office": "^5.3.0",
+    "@hono/node-server": "^2.1.11",
+    "@neon/auth": "^0.8.2",
+    "@neon/config": "^1.14.6",
+    "@neon/functions": "^0.11.0",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.21",
+    "jose": "^6.2.18",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/d3-delaunay": "^6.0.4",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^9.2.5",
+    "d3-delaunay": "^6.0.6",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "jsdom": "^29.1.1",
+    "polygon-clipping": "^0.15.7",
+    "tailwindcss": "^4.3.5",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "esbuild": "0.28.1"
+  }
+}
