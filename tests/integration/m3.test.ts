@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -44,7 +45,7 @@ async function forgeCompletion(tx:Transaction,jobId:string,quantity:bigint,finis
 }
 beforeAll(async()=>{await admin.pool.query(`CREATE DATABASE "${dbName}"`);await migrate(owner.db,{migrationsFolder:'./db/migrations'});await owner.pool.query(readFileSync(new URL('../../db/runtime-grants.sql',import.meta.url),'utf8'));await seedWorld(owner.db);});
 afterEach(async()=>{const active=await owner.db.select().from(characters).innerJoin(productionJobs,and(eq(productionJobs.characterId,characters.id),eq(productionJobs.status,'running')));for(const row of active)await owner.db.transaction(async tx=>{const [a]=await tx.select().from(characters).where(eq(characters.id,row.characters.id)).for('update');await cancelCharacterProduction(tx,a);});});
-afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await admin.pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);await admin.pool.end();});
+afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await dropDisposableDatabase(admin.pool,dbName);await admin.pool.end();});
 
 describe('production start, ownership and finite resources',()=>{
   it('seeds 36 finite-capacity work sites and seven versioned recipes idempotently',async()=>{await seedWorld(owner.db);expect((await owner.db.select().from(productionSites))).toHaveLength(36);expect((await owner.db.select().from(productionRecipes))).toHaveLength(7);});

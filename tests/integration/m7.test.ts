@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -35,7 +36,7 @@ async function fund(a:Actor,units='3'){
   const result=await startProduction(runtime.db,a.playerId,{siteId:site.id,recipeId:`gather-${ITEM_CATALOG.find(i=>i.id===order.itemId)!.code}`,batches:units},randomUUID()),[job]=await owner.db.select().from(productionJobs).where(eq(productionJobs.id,result.jobId!));await completeDueProduction(runtime.db,job.id,job.dueAt);await deliverWork(runtime.db,a.playerId,order.id,{quantity:units},randomUUID());
 }
 beforeAll(async()=>{await admin.pool.query(`CREATE DATABASE "${dbName}"`);await migrate(owner.db,{migrationsFolder:'./db/migrations'});await owner.pool.query(readFileSync(new URL('../../db/runtime-grants.sql',import.meta.url),'utf8'));await seedWorld(owner.db);});
-afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await admin.pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);await admin.pool.end();});
+afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await dropDisposableDatabase(admin.pool,dbName);await admin.pool.end();});
 describe('organizations, roles and real shared money',()=>{
   it('creates an empty treasury with one owner, local HQ and no money issuance',async()=>{
     const a=await actor(),before=(await owner.pool.query("SELECT count(*)::int n FROM ledger_transactions WHERE kind='issuance'")).rows[0].n,id=await create(a),o=await detail(a,id);
@@ -81,6 +82,11 @@ describe('organizations, roles and real shared money',()=>{
   it('blocks owner retirement, leaves ordinary memberships on retirement and does not give them to a successor',async()=>{
     const a=await actor(),b=await actor(),id=await create(a);await join(a,b,id);await expect(retireCharacter(runtime.db,a.playerId,a.id,randomUUID())).rejects.toMatchObject({code:'OWNER_TRANSFER_REQUIRED'});
     await retireCharacter(runtime.db,b.playerId,b.id,randomUUID());expect((await detail(a,id)).members).toHaveLength(1);const next=await createCharacter(runtime.db,b.playerId,{name:'Yeni Ortak',settlementId:seedSettlements[0].id,startPath:'stateless'},randomUUID());expect(next.characterId).not.toBe(b.id);expect((await getOrganizations(runtime.db,b.playerId)).mine).toEqual([]);
+  });
+  it('expires older invitations to other characters before applying the pending invitation limit',async()=>{
+    const a=await actor(),b=await actor(),c=await actor(),id=await create(a),oldId=randomUUID();
+    await owner.db.insert(organizationInvitations).values({id:oldId,organizationId:id,characterId:b.id,invitedBy:a.id,createdAt:new Date(Date.now()-14*86400000),expiresAt:new Date(Date.now()-7*86400000)});
+    await inviteOrganization(runtime.db,a.playerId,id,{characterId:c.id},randomUUID());expect((await owner.db.select().from(organizationInvitations).where(eq(organizationInvitations.id,oldId)))[0].status).toBe('expired');
   });
   it('only closes an empty treasury, revoking memberships/invitations and preserving history',async()=>{
     const a=await actor(),b=await actor(),id=await create(a);await fund(a,'1');await organizationMoney(runtime.db,a.playerId,id,'deposit',{amount:'5'},randomUUID());await inviteOrganization(runtime.db,a.playerId,id,{characterId:b.id},randomUUID());

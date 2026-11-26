@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import { randomUUID, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -52,10 +53,18 @@ beforeAll(async () => {
 afterAll(async () => {
   await runtime.pool.end(); await owner.pool.end();
   if (!/^aether_test_[a-f0-9]{32}$/.test(dbName)) throw new Error('Unsafe cleanup target');
-  await admin.pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+  await dropDisposableDatabase(admin.pool,dbName);
   await admin.pool.end();
 });
 describe('real PostgreSQL world and persistence', () => {
+  it('waits for closing connections before removing a disposable database without force',async()=>{
+    const scratchName=`aether_test_${randomUUID().replaceAll('-','')}`,url=new URL(ownerUrl);url.pathname=`/${scratchName}`;
+    await admin.pool.query(`CREATE DATABASE "${scratchName}"`);const scratch=connectDatabase(url.toString()),errors:string[]=[];
+    scratch.pool.on('error',(error:Error&{code?:string})=>errors.push(error.code??'UNKNOWN'));
+    await scratch.pool.query('SELECT 1');
+    const closing=new Promise<void>((resolve,reject)=>setTimeout(()=>{scratch.pool.end().then(resolve,reject);},75));
+    try{await dropDisposableDatabase(admin.pool,scratchName);await closing;expect(errors).toEqual([]);}finally{await closing;await dropDisposableDatabase(admin.pool,scratchName);}
+  });
   it('migrates stale land routes to map v2 without changing world or character records',async()=>{
     const before=(await owner.pool.query('SELECT (SELECT count(*) FROM characters)::int characters,(SELECT count(*) FROM domain_events)::int events')).rows;
     const a=map.geography.landmasses[0].provinceIds[0],b=map.geography.landmasses[1].provinceIds[0],[from,to]=[a,b].sort();

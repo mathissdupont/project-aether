@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -48,7 +49,7 @@ async function harvest(a:Actor,quantity='3'){
 }
 beforeAll(async()=>{await admin.pool.query(`CREATE DATABASE "${dbName}"`);await migrate(owner.db,{migrationsFolder:'./db/migrations'});await owner.pool.query(readFileSync(new URL('../../db/runtime-grants.sql',import.meta.url),'utf8'));await seedWorld(owner.db);});
 afterEach(async()=>{for(const a of await owner.db.select().from(characters))await runtime.db.transaction(async tx=>{await tx.select().from(characters).where(eq(characters.id,a.id)).for('update');await cancelCharacterTravel(tx,a);await cancelCharacterProduction(tx,a);await closeCharacterOrders(tx,a);});});
-afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await admin.pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);await admin.pool.end();});
+afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await dropDisposableDatabase(admin.pool,dbName);await admin.pool.end();});
 
 describe('timed travel and local play',()=>{
   it('seeds 71 land roads and two boat connections once, preserving homes and NPC count',async()=>{

@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -46,7 +47,7 @@ afterEach(async()=>{
   const actors=await owner.db.select().from(characters);
   for(const actor of actors)await owner.db.transaction(async tx=>{await tx.select().from(characters).where(eq(characters.id,actor.id)).for('update');await cancelCharacterProduction(tx,actor);await closeCharacterOrders(tx,actor);});
 });
-afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await admin.pool.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);await admin.pool.end();});
+afterAll(async()=>{await runtime.pool.end();await owner.pool.end();if(!/^aether_test_[a-f0-9]{32}$/.test(dbName))throw new Error('Unsafe cleanup target');await dropDisposableDatabase(admin.pool,dbName);await admin.pool.end();});
 
 describe('NPCs use real bounded domain actions',()=>{
   it('retains the original 50 NPCs and keeps seed decisions idempotent',async()=>{expect(await owner.db.select().from(npcProfiles)).toHaveLength(50);await seedWorld(owner.db);expect(await owner.db.select().from(npcProfiles)).toHaveLength(50);});

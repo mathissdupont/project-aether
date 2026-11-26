@@ -1,3 +1,4 @@
+import {dropDisposableDatabase} from '../helpers/disposable-database';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await runtime.pool.end(); await owner.pool.end();
   if (!/^aether_test_[a-f0-9]{32}$/.test(name)) throw new Error('Unsafe cleanup target');
-  await admin.pool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await admin.pool.end();
+  await dropDisposableDatabase(admin.pool,name); await admin.pool.end();
 });
 
 describe('M2 exact money, permissions and concurrent commands', () => {

@@ -96,7 +96,7 @@ GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 
 
 ## M6 seyahat
 
-Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 6'dır.
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 7'dır.
 
 | Yöntem / rota | İstek veya yanıt |
 | --- | --- |
