@@ -12,6 +12,7 @@
     "./travel": "./src/travel.ts",
     "./organizations": "./src/organizations.ts",
     "./civic": "./src/civic.ts",
-    "./politics": "./src/politics.ts"
+    "./politics": "./src/politics.ts",
+    "./participation": "./src/participation.ts"
   }
 }

@@ -1,8 +1,25 @@
 # Project Aether HTTP API
 
+## M10 vatandaşlık başvurusu ve seçim kampanyası
+
+Güncel sağlık yanıtı milestone **10**. Bütün yollar `/api/v1` altında; mutasyonlar oturum, aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` ister. Süre, aktör, puan, destekçi listesi ve sonuç istemciden alınmaz. Başvuru kişiseldir; kampanya gözlemi geneldir.
+
+| Yöntem / rota | Gövde veya yanıt |
+| --- | --- |
+| GET `/me/states/:id/citizenship` | Kendi vatandaşlığı, başvuru uygunluğu ve son 20 kişisel başvuru; başka hesapların başvuruları yok. |
+| POST `/states/:id/citizenship-applications` | `{}` → `{characterId,applicationId}`; devletin yerleşiminde vatandaşlığı olmayan aktif karakter. |
+| POST `/citizenship-applications/:id/cancel` | `{}` → kendi bekleyen başvurusunu kapatır. |
+| GET `/elections/:id/campaign` | Genel toplantı/destek geçmişi, adayların farklı aktif destekçi sayısı; özel üyelik snapshot'ı dönmez. |
+| GET `/me/elections/:id/campaign` | Aynı veri + kişisel destek/aday toplantı uygunluğu, sahibinin kuruluşları ve uygun seçmen üye sayıları. |
+| POST `/elections/:id/meetings` | `{}` → `{characterId,meetingId}`; kendi adaylığı ve fiziksel konumundan süreli toplantı. |
+| POST `/campaign-meetings/:id/cancel` | `{}` → kendi devam eden toplantısını kapatır. |
+| POST `/elections/:id/endorsements` | `{candidateId,organizationId?}` → `{characterId,endorsementId}`; kişisel veya sahibi olduğu kuruluş adına açık destek. |
+
+Yazmalar 200 döner. Yanlış gövde 400, hak/kuruluş sahibi/yerel başvuru ihlali 403, olmayan kaynak 404, süre/yinelenen işlem/tek vatandaşlık ihlali 409. Aynı anahtar ve gövde eski sonucu döndürür. Mevcut seçim API'sindeki NPC oyları isteğe bağlı `reason` alanıyla kullanılan puanı taşır; eski oylar null kalır. İşçi raporuna `admissions` ve `campaigns` sınırlı batch sayaçları eklenmiştir. Ayrıntılar: [PARTICIPATION.md](PARTICIPATION.md).
+
 ## M9 devlet seçimi ve bütçesi
 
-Sağlık yanıtı milestone **9**. Tüm yollar `/api/v1` altındadır. Kamu gözlemi dışındaki rotalar oturum, mutasyonlar CSRF/Origin, hız sınırı, aktif karakter ve UUID `Idempotency-Key` gerektirir. Bilinmeyen alanlar reddedilir; aktör, seçmen sayısı, faz süreleri ve görev yetkisi istemciden alınmaz.
+Sağlık yanıtı milestone **10**. Tüm yollar `/api/v1` altındadır. Kamu gözlemi dışındaki rotalar oturum, mutasyonlar CSRF/Origin, hız sınırı, aktif karakter ve UUID `Idempotency-Key` gerektirir. Bilinmeyen alanlar reddedilir; aktör, seçmen sayısı, faz süreleri ve görev yetkisi istemciden alınmaz.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -22,7 +39,7 @@ Hak eksikliği 403; mevcut seçim/görev, kapanmış süre, yinelenen oy ve yete
 
 ## M8 yerel siyaset ve dünya faaliyeti
 
-Güncel sağlık yanıtı milestone **9**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
+Güncel sağlık yanıtı milestone **10**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -39,7 +56,7 @@ Pazar DTO'su `taxRateBps` de içerir. Alıcı brüt bedeli öder; satıcının p
 
 ## M7 kuruluş rotaları
 
-Güncel sağlık yanıtı milestone **9**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
+Güncel sağlık yanıtı milestone **10**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
 
 | Yöntem / rota | Gövde veya veri / yetki |
 | --- | --- |
@@ -133,7 +150,7 @@ GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 
 
 ## M6 seyahat
 
-Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 9'dur.
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 10'dur.
 
 | Yöntem / rota | İstek veya yanıt |
 | --- | --- |

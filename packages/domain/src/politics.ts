@@ -1,27 +1,16 @@
+import {campaignInfluence,resolveElectionMeetings} from './campaign';
+import {campaignScore} from '@aether/shared/participation';
+import {office,citizen,politicsEvent} from './political-context';
 import {createHash,randomUUID} from 'node:crypto';
 import {and,asc,desc,eq,inArray,isNull,lte,sql} from 'drizzle-orm';
 import {characters,citizenships,journeys,ledgerAccounts,localCouncils,npcProfiles,officeHolders,productionSites,settlements,stateCandidates,stateCashMovements,stateElections,stateElectors,stateOffices,states,stateTerritories,stateVotes,worlds,type Database,type Transaction} from '@aether/db';
-import {WORLD_ID,worldClock} from '@aether/shared';
+import {WORLD_ID} from '@aether/shared';
 import {candidacyInput,electionVoteInput,MANDATE_GAME_SECONDS,NOMINATION_GAME_SECONDS,priorityForRole,stateContributionInput,stateGrantInput,VOTING_GAME_SECONDS,type PoliticsDto} from '@aether/shared/politics';
 import {authorize} from './authorization';
-import {DomainError,recordEvent} from './core';
+import {DomainError} from './core';
 import {economicCommand,lockCharacters,postMoney,wallet,type Character} from './economy';
 
 type Election=typeof stateElections.$inferSelect;
-async function office(tx:Transaction,stateId:string,lock=false){
-  // Offices are immutable seed records. Serialize commands without granting UPDATE on them.
-  if(lock)await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${stateId},9009))`);
-  const [o]=await tx.select().from(stateOffices).where(eq(stateOffices.stateId,stateId));
-  if(!o)throw new DomainError('STATE_NOT_FOUND','Devlet kurumu bulunamadı.',404);return o;
-}
-async function citizen(tx:Transaction,actor:Character,stateId:string){
-  const [c]=await tx.select().from(citizenships).where(and(eq(citizenships.characterId,actor.id),eq(citizenships.stateId,stateId)));
-  if(!c)throw new DomainError('CITIZEN_REQUIRED','Bu işlem için devletin vatandaşı olmalısın.',403);
-}
-async function politicsEvent(tx:Transaction,stateId:string,actorId:string,type:string,title:string,key:string,now:Date){
-  const [s]=await tx.select().from(states).where(eq(states.id,stateId)),[world]=await tx.select().from(worlds).where(eq(worlds.id,WORLD_ID));
-  await recordEvent(tx,{worldId:WORLD_ID,provinceId:s.capitalId,actorId,type,title,gameSeconds:worldClock(world.realEpoch,now,world.speed).gameSeconds,occurredAt:now,idempotencyKey:key,payload:{stateId}});
-}
 async function activeCandidates(tx:Transaction,e:Election){
   const [o]=await tx.select().from(stateOffices).where(eq(stateOffices.id,e.officeId));
   return tx.select({candidate:stateCandidates,character:characters}).from(stateCandidates).innerJoin(characters,eq(characters.id,stateCandidates.characterId)).innerJoin(citizenships,and(eq(citizenships.characterId,characters.id),eq(citizenships.stateId,o.stateId))).where(and(eq(stateCandidates.electionId,e.id),isNull(stateCandidates.withdrawnAt),eq(characters.status,'active'))).orderBy(asc(characters.id));
@@ -35,14 +24,14 @@ async function nominate(tx:Transaction,actor:Character,e:Election,input:{priorit
   if(existing.length>=20)throw new DomainError('CANDIDATE_LIMIT','Bu prototipte bir seçim en fazla 20 aday alabilir.',409);
   await tx.execute(sql`INSERT INTO state_candidates(election_id,character_id,priority,manifesto,nominated_at) VALUES(${e.id},${actor.id},${input.priority},${input.manifesto},${now.toISOString()})`);
 }
-async function castVote(tx:Transaction,actor:Character,e:Election,candidateId:string,now:Date){
+async function castVote(tx:Transaction,actor:Character,e:Election,candidateId:string,now:Date,reason:string|null=null){
   if(e.status!=='voting'||now<e.nominationEndsAt||now>=e.votingEndsAt)throw new DomainError('ELECTION_CLOSED','Oy verme süresi kapalı.',409);
   const [o]=await tx.select().from(stateOffices).where(eq(stateOffices.id,e.officeId));await citizen(tx,actor,o.stateId);
   const [eligible]=await tx.select().from(stateElectors).where(and(eq(stateElectors.electionId,e.id),eq(stateElectors.characterId,actor.id)));
   if(!eligible)throw new DomainError('NOT_ELIGIBLE','Seçimin açılış seçmen listesinde değilsin.',403);
   if((await tx.select().from(stateVotes).where(and(eq(stateVotes.electionId,e.id),eq(stateVotes.characterId,actor.id)))).length)throw new DomainError('ALREADY_VOTED','Oyun zaten kaydedildi; değiştirilemez.',409);
   if(!(await activeCandidates(tx,e)).some(c=>c.character.id===candidateId))throw new DomainError('CANDIDATE_UNAVAILABLE','Aday artık seçilebilir değil.',409);
-  await tx.execute(sql`INSERT INTO state_votes(election_id,character_id,candidate_id,cast_at) VALUES(${e.id},${actor.id},${candidateId},${now.toISOString()})`);
+  await tx.execute(sql`INSERT INTO state_votes(election_id,character_id,candidate_id,cast_at,reason) VALUES(${e.id},${actor.id},${candidateId},${now.toISOString()},${reason})`);
 }
 export async function startStateElection(db:Database,playerId:string,stateId:string,key:string,now=new Date()){
   return economicCommand(db,playerId,key,'state.election.start',{stateId},async(tx,actor)=>{
@@ -107,9 +96,15 @@ export async function grantStateCouncil(db:Database,playerId:string,stateId:stri
 
 async function advanceElection(tx:Transaction,e:Election,stateId:string,now:Date,failed=false){
   if(!failed&&e.status==='nominating'&&now<e.votingEndsAt){
+    await resolveElectionMeetings(tx,e,stateId,now);
+    const influence=await campaignInfluence(tx,e.id);
     await tx.update(stateElections).set({status:'voting',attempts:0,nextAttemptAt:e.votingEndsAt}).where(eq(stateElections.id,e.id));const current={...e,status:'voting' as const},candidates=await activeCandidates(tx,e);
     const voters=await tx.select({actor:characters,role:npcProfiles.role}).from(stateElectors).innerJoin(characters,eq(characters.id,stateElectors.characterId)).innerJoin(npcProfiles,eq(npcProfiles.characterId,characters.id)).where(and(eq(stateElectors.electionId,e.id),eq(characters.status,'active'))).orderBy(asc(characters.id));
-    for(const v of voters){const preferred=priorityForRole(v.role),ranked=[...candidates].sort((a,b)=>Number(b.candidate.priority===preferred)-Number(a.candidate.priority===preferred)||createHash('sha256').update(`${e.id}:${v.actor.id}:${a.character.id}`).digest('hex').localeCompare(createHash('sha256').update(`${e.id}:${v.actor.id}:${b.character.id}`).digest('hex')));if(ranked[0])await castVote(tx,v.actor,current,ranked[0].character.id,now);}
+    for(const v of voters){
+      const preferred=priorityForRole(v.role),score=(c:typeof candidates[number])=>campaignScore(c.candidate.priority,preferred,influence.meetings.some(m=>m.candidateId===c.character.id&&m.settlementId===v.actor.homeSettlementId),influence.supporters(c.character.id));
+      const ranked=[...candidates].sort((a,b)=>score(b)-score(a)||createHash('sha256').update(e.id+':'+v.actor.id+':'+a.character.id).digest('hex').localeCompare(createHash('sha256').update(e.id+':'+v.actor.id+':'+b.character.id).digest('hex')));
+      if(ranked[0]){const c=ranked[0],local=influence.meetings.some(m=>m.candidateId===c.character.id&&m.settlementId===v.actor.homeSettlementId),support=Math.min(3,influence.supporters(c.character.id));await castVote(tx,v.actor,current,c.character.id,now,'m10-campaign-v1: priority='+(c.candidate.priority===preferred?4:0)+', local='+(local?3:0)+', support='+support+', total='+score(c));}
+    }
     await politicsEvent(tx,stateId,e.initiatorId,'state.election.voting','Halk temsilciliği seçimi oy vermeye açıldı.',`state-election-voting:${e.id}`,now);return 'voting' as const;
   }
   const votes=await tx.select().from(stateVotes).where(eq(stateVotes.electionId,e.id)),candidates=await activeCandidates(tx,e),counts=candidates.map(c=>({id:c.character.id,count:votes.filter(v=>v.candidateId===c.character.id).length})),best=Math.max(0,...counts.map(c=>c.count)),leaders=counts.filter(c=>c.count===best);
@@ -148,7 +143,7 @@ export async function getStatePolitics(db:Database,stateId:string,playerId?:stri
     for(const e of rows){
       const candidates=allCandidates.filter(c=>c.c.electionId===e.id),votes=allVotes.filter(v=>v.v.electionId===e.id);
       const eligible=myElectorates.some(v=>v.electionId===e.id),myVote=votes.find(v=>v.a.id===actor?.id)?.v.candidateId??null;
-      elections.push({id:e.id,status:e.status,startedAt:e.startedAt.toISOString(),nominationEndsAt:e.nominationEndsAt.toISOString(),votingEndsAt:e.votingEndsAt.toISOString(),finishedAt:e.finishedAt?.toISOString()??null,eligibleCount:e.eligibleCount,quorum:Math.ceil(e.eligibleCount/2),turnout:votes.length,winnerId:e.winnerId,result:e.result,attempts:e.attempts,canStand:isCitizen&&eligible&&e.status==='nominating'&&e.nominationEndsAt>now&&candidates.length<20&&!candidates.some(c=>c.a.id===actor?.id),canVote:isCitizen&&eligible&&e.status==='voting'&&e.votingEndsAt>now&&!myVote,myVote,candidates:candidates.map(({a,c,citizenship})=>({characterId:a.id,name:a.name,isNpc:a.isNpc,priority:c.priority,manifesto:c.manifesto,withdrawn:!!c.withdrawnAt,eligible:a.status==='active'&&citizenship===stateId&&!c.withdrawnAt,votes:votes.filter(v=>v.v.candidateId===a.id).length})),votes:votes.map(v=>({name:v.a.name,isNpc:v.a.isNpc,candidateName:candidates.find(c=>c.a.id===v.v.candidateId)!.a.name}))});
+      elections.push({id:e.id,status:e.status,startedAt:e.startedAt.toISOString(),nominationEndsAt:e.nominationEndsAt.toISOString(),votingEndsAt:e.votingEndsAt.toISOString(),finishedAt:e.finishedAt?.toISOString()??null,eligibleCount:e.eligibleCount,quorum:Math.ceil(e.eligibleCount/2),turnout:votes.length,winnerId:e.winnerId,result:e.result,attempts:e.attempts,canStand:isCitizen&&eligible&&e.status==='nominating'&&e.nominationEndsAt>now&&candidates.length<20&&!candidates.some(c=>c.a.id===actor?.id),canVote:isCitizen&&eligible&&e.status==='voting'&&e.votingEndsAt>now&&!myVote,myVote,candidates:candidates.map(({a,c,citizenship})=>({characterId:a.id,name:a.name,isNpc:a.isNpc,priority:c.priority,manifesto:c.manifesto,withdrawn:!!c.withdrawnAt,eligible:a.status==='active'&&citizenship===stateId&&!c.withdrawnAt,votes:votes.filter(v=>v.v.candidateId===a.id).length})),votes:votes.map(v=>({name:v.a.name,isNpc:v.a.isNpc,candidateName:candidates.find(c=>c.a.id===v.v.candidateId)!.a.name,reason:v.v.reason}))});
     }
     const councils=await tx.select({id:localCouncils.id,settlementId:settlements.id,settlementName:settlements.name,balance:ledgerAccounts.balance,capacity:productionSites.capacity}).from(localCouncils).innerJoin(settlements,eq(settlements.id,localCouncils.settlementId)).innerJoin(stateTerritories,and(eq(stateTerritories.provinceId,settlements.provinceId),eq(stateTerritories.stateId,stateId),eq(stateTerritories.relation,'sovereignty'),isNull(stateTerritories.validUntil))).innerJoin(ledgerAccounts,eq(ledgerAccounts.councilId,localCouncils.id)).innerJoin(productionSites,eq(productionSites.settlementId,settlements.id)).orderBy(asc(settlements.name));
     const history=await tx.select({id:stateCashMovements.id,kind:stateCashMovements.kind,amount:stateCashMovements.amount,actorName:characters.name,settlementName:settlements.name,createdAt:stateCashMovements.createdAt}).from(stateCashMovements).innerJoin(characters,eq(characters.id,stateCashMovements.actorId)).leftJoin(localCouncils,eq(localCouncils.id,stateCashMovements.councilId)).leftJoin(settlements,eq(settlements.id,localCouncils.settlementId)).where(eq(stateCashMovements.stateId,stateId)).orderBy(desc(stateCashMovements.createdAt),desc(stateCashMovements.id)).limit(20);

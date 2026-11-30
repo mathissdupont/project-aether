@@ -1,5 +1,13 @@
 # Project Aether mimari kararları
 
+## M10 vatandaşlığa kabul ve kampanya etkisi
+
+`citizenship` yerinde kalma denetimiyle başvuru/kabulü, `campaign` süreli toplantı ve kişi/kuruluş desteğini, `political-context` ortak devlet kilidi/vatandaşlık/siyasi olayı içerir. Başvuru kabulü ve vatandaşlık tek transaction'dadır. İlk vatandaşlığa izin veren başlangıç şablonu korunurken DB, diğer vatandaşlık yazmalarında aynı transaction'da kabul edilmiş başvuru ister. Tek vatandaşlık ve tek bekleyen başvuru unique indekslerle korunur. Emeklilik bekleyen başvuru/toplantıyı kapatır.
+
+Kuruluş desteği beyan anındaki aktif açılış seçmeni üyelerin değişmez snapshot'ıdır. Tercih hesabı bu listeleri kişiye göre birleştirir, adayı ve emekli kişileri çıkarır, destek etkisini üçte sınırlar. Yerel toplantı ve rol önceliğiyle oluşan puan, NPC'nin aynı oy doğrulayıcısından geçen oyuna `m10-campaign-v1` gerekçesi olarak yazılır. Oy verme açılmadan önce zamanı gelmiş toplantılar aynı seçim transaction'ında çözülür. Eski oy ve seçim sonuçları yeniden hesaplanmaz.
+
+Kampanya eylem fonksiyonları oyuncu komutları ve NPC aktörleri için ortak doğrulamayı kullanır; NPC'nin otomatik toplantı/destek planlama politikası henüz eklenmedi. İşçiler checkpoint'ten bağımsız sınırlı tarama, atomik geri alma ve beş deneme kuralına uyar. [Sözleşme ve sınırlar](PARTICIPATION.md).
+
 ## M9 vatandaşlık, seçim ve kamu bütçesi
 
 `packages/domain/politics` sekiz değişmez kurum kaydını, açılışta sabit vatandaş seçmen listesini, adaylık/oy fazlarını ve süreli görevleri uygular. Halk temsilciliği devlet yönetim biçiminden ayrı bir kamu bütçesi yetkisidir. `authorization` modülü emeklilik ve `state.manage` denetimini paylaşır; yetki bağlamını yalnız güncel DB vatandaşlığı ve seçimden doğmuş görev kurar. Karakter emekliliği görevleri aynı transaction'da kapatır.

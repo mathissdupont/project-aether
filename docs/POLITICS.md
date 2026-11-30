@@ -2,6 +2,8 @@
 
 30 Kasım 2026 — M9 prototip kuralları. GDD'deki vatandaşlık → yetki edinme → bütçe kararı döngüsünü uygular. Başlangıç krallıklarının, hanlığın ve meclislerin yönetim biçimleri korunur. Bu, devlet başkanlığı veya anayasa editörü değildir.
 
+**M10 güncellemesi:** Aşağıdaki belge M9 seçim çekirdeğinin kaydıdır. Artık sekiz devlete vatandaşlık başvurusu, süreli yerel toplantı ve kişi/kuruluş desteği çalışır. Güncel kabul ve kampanya puanlama kuralları [PARTICIPATION.md](PARTICIPATION.md) içindedir; M9'un eski oyları yeniden hesaplanmaz.
+
 ## Oynanış
 
 **Devlet siyaseti** ekranından vatandaşlığın olan devleti seç. Görevde temsilci veya açık seçim yoksa seçim açabilirsin. Adaylık ve oy verme ayrı ayrı 720 oyun saniyesi, 4× hızda üçer gerçek dakika sürer. Seçim başlatmak ücretsizdir; yeni para oluşturmaz.

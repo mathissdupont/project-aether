@@ -1,3 +1,4 @@
+import type {CitizenshipDto,CampaignDto} from '@aether/shared/participation';
 import type {PoliticsDto} from '@aether/shared/politics';
 import type { CharacterInput, MeDto, ProvinceDetailDto, WorldDto, EventDto } from '@aether/shared';
 import type { EconomicResult, EconomyDto, MarketDto, MoneyTransferInput, SellOrderInput, StockTransferInput } from '@aether/shared/economy';
@@ -23,7 +24,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body) headers.set('Content-Type', 'application/json');
   if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
-  if (neonClient && (/^\/(me|characters|economy|market|production|work|travel|organizations|organization-invitations|councils|civic-proposals|states|elections)(\/|$|\?)/.test(path) || path === '/auth/session')) {
+  if (neonClient && (/^\/(me|characters|economy|market|production|work|travel|organizations|organization-invitations|councils|civic-proposals|states|elections|citizenship-applications|campaign-meetings)(\/|$|\?)/.test(path) || path === '/auth/session')) {
     // Better Auth JWT plugin GET /token. Never mistake an opaque session token for a JWT.
     const tokenResponse = await fetch(`${import.meta.env.VITE_NEON_AUTH_URL.replace(/\/$/, '')}/token`, { credentials: 'include', signal: AbortSignal.timeout(15000) });
     if (tokenResponse.ok) {
@@ -39,6 +40,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return result as T;
 }
 export const api = {
+  citizenship:(stateId:string)=>request<CitizenshipDto>('/me/states/'+stateId+'/citizenship'),
+  campaign:(electionId:string,personal=false)=>request<CampaignDto>((personal?'/me':'')+'/elections/'+electionId+'/campaign'),
   politics:(stateId:string,personal=false)=>request<PoliticsDto>((personal?'/me':'')+'/states/'+stateId+'/politics'),
   politicsCommand:(path:string,body:unknown,key:string)=>request<EconomicResult>(path,{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(body)}),
   activity:()=>request<WorldActivityDto>('/world/activity'),

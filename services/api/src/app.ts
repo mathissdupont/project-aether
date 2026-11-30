@@ -1,3 +1,4 @@
+import {applyCitizenship,cancelCitizenship,getCitizenship,startCampaignMeeting,cancelCampaignMeeting,endorseCandidate,getCampaign} from '@aether/domain/participation';
 import {getStatePolitics,startStateElection,standStateElection,withdrawStateCandidacy,voteStateElection,contributeState,grantStateCouncil,resignStateOffice} from '@aether/domain/politics';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Hono, type Context } from 'hono';
@@ -66,7 +67,7 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.get('/api/v1/health', async c => {
     // Touch the DB to distinguish an actual ready API from a static process.
     await db.execute('select 1');
-    return c.json({ status: 'ok', milestone: 9, authMode: config.AUTH_MODE });
+    return c.json({ status: 'ok', milestone: 10, authMode: config.AUTH_MODE });
   });
   app.get('/api/v1/world', async c => c.json(await getWorld(db)));
   app.get('/api/v1/world/activity',async c=>c.json(await getWorldActivity(db)));
@@ -75,6 +76,15 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.post('/api/v1/councils/:id/proposals',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`civic-propose:${playerId}`,5,60000);return c.json(await proposeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)),201);});
   app.post('/api/v1/civic-proposals/:id/votes',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await voteCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
   app.post('/api/v1/councils/:id/contributions',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await contributeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
+  app.get('/api/v1/me/states/:id/citizenship',requireSession,async c=>c.json(await getCitizenship(db,c.get('session')!.playerId,uuid.parse(c.req.param('id')))));
+  app.get('/api/v1/elections/:id/campaign',async c=>c.json(await getCampaign(db,uuid.parse(c.req.param('id')))));
+  app.get('/api/v1/me/elections/:id/campaign',requireSession,async c=>c.json(await getCampaign(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));
+  for(const route of ['states/:id/citizenship-applications','citizenship-applications/:id/cancel','elections/:id/meetings','campaign-meetings/:id/cancel','elections/:id/endorsements'] as const)app.post('/api/v1/'+route,requireSession,async c=>{
+    const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),body:unknown=await c.req.json(),key=receiptKey(c);await consumeRateLimit(db,'commands:'+playerId,30,60000);
+    if(route==='elections/:id/endorsements')return c.json(await endorseCandidate(db,playerId,id,body,key));
+    z.object({}).strict().parse(body);
+    return c.json(route==='states/:id/citizenship-applications'?await applyCitizenship(db,playerId,id,key):route==='citizenship-applications/:id/cancel'?await cancelCitizenship(db,playerId,id,key):route==='elections/:id/meetings'?await startCampaignMeeting(db,playerId,id,key):await cancelCampaignMeeting(db,playerId,id,key));
+  });
   app.get('/api/v1/states/:id/politics',async c=>c.json(await getStatePolitics(db,uuid.parse(c.req.param('id')))));
   app.get('/api/v1/me/states/:id/politics',requireSession,async c=>c.json(await getStatePolitics(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));
   for(const action of ['elections','contributions','grants','resign'] as const)app.post('/api/v1/states/:id/'+action,requireSession,async c=>{

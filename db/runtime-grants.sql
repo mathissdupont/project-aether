@@ -57,3 +57,10 @@ GRANT INSERT (election_id,character_id,candidate_id,cast_at) ON state_votes TO a
 GRANT INSERT (office_id,election_id,character_id,started_at,term_ends_at) ON office_holders TO aether_app;
 GRANT UPDATE (ended_at) ON office_holders TO aether_app;
 GRANT INSERT (id,state_id,actor_id,kind,amount,transaction_id,council_id,mandate_id,created_at) ON state_cash_movements TO aether_app;
+
+GRANT INSERT (id,character_id,state_id,settlement_id,started_at,due_at,next_attempt_at) ON citizenship_applications TO aether_app;
+GRANT UPDATE (status,next_attempt_at,attempts,finished_at,finished_in_xid,result) ON citizenship_applications TO aether_app;
+GRANT INSERT (id,election_id,candidate_id,settlement_id,started_at,due_at,next_attempt_at) ON campaign_meetings TO aether_app;
+GRANT UPDATE (status,next_attempt_at,attempts,finished_at,finished_in_xid,result) ON campaign_meetings TO aether_app;
+GRANT INSERT (id,election_id,candidate_id,actor_id,organization_id,supporter_ids,created_at) ON campaign_endorsements TO aether_app;
+GRANT INSERT (reason) ON state_votes TO aether_app;

@@ -382,3 +382,7 @@ form label small { margin-top: .35rem; }
 .politics-council{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line,#b5aa92)}
 .politics-council small{display:block}
 .civic-view textarea{font:inherit;background:var(--paper,#eee8d9);color:inherit;border:1px solid var(--line,#b5aa92);padding:10px;resize:vertical;width:100%;box-sizing:border-box}
+.campaign-panel{border-top:1px solid var(--line,#b5aa92);margin-top:20px;padding-top:18px}
+.campaign-panel h4{font-size:1.35rem;margin:0 0 12px}
+.campaign-panel article{padding:12px 0;border-bottom:1px solid var(--line,#b5aa92)}
+.vote-reason{display:block;margin:4px 0 12px;color:var(--muted,#6e6a60)}

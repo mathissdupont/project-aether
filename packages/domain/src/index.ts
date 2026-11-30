@@ -1,3 +1,5 @@
+import {cancelCharacterApplications} from './citizenship';
+import {cancelCharacterMeetings} from './campaign';
 import {prepareOrganizationRetirement} from './organizations';
 import { createHash } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -60,6 +62,8 @@ export async function retireCharacter(db: Database, playerId: string, characterI
     if (!character) throw new DomainError('CHARACTER_NOT_FOUND', 'Karakter bulunamadı.', 404);
     authorize({ playerId, characterId: character.id, status: character.status }, 'character.retire', { ownerId: character.playerId });
     await prepareOrganizationRetirement(tx,character);
+    await cancelCharacterApplications(tx,character,now);
+    await cancelCharacterMeetings(tx,character,now);
     await prepareStateRetirement(tx,character,now);
     await cancelCharacterTravel(tx,character,now);
     await closeCharacterOrders(tx, character);

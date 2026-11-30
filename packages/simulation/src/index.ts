@@ -1,3 +1,4 @@
+import {processDueApplications,processDueMeetings} from '@aether/domain/participation';
 import {processDueElections} from '@aether/domain/politics';
 import {processDueCivic} from '@aether/domain/civic';
 import { and, eq, sql } from 'drizzle-orm';
@@ -22,10 +23,12 @@ export async function lastCheckpoint(db: Database) {
 }
 export async function runWorldCycle(db:Database,now=new Date(),limit=25,options:{npcLimit?:number}={}){
   const checkpoint=await checkpointWorld(db,now);
+  const admissions=await processDueApplications(db,now,limit);
+  const campaigns=await processDueMeetings(db,now,limit);
   const elections=await processDueElections(db,now,limit);
   const civic=await processDueCivic(db,now,limit);
   const travel=await processDueTravel(db,now,limit);
   const production=await processDueProduction(db,now,limit);
   const npcs=options.npcLimit===0?null:await processDueNpcs(db,now,options.npcLimit??10);
-  return {...checkpoint,elections,civic,travel,production,npcs};
+  return {...checkpoint,admissions,campaigns,elections,civic,travel,production,npcs};
 }
