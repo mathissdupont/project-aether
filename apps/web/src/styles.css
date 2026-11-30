@@ -386,3 +386,6 @@ form label small { margin-top: .35rem; }
 .campaign-panel h4{font-size:1.35rem;margin:0 0 12px}
 .campaign-panel article{padding:12px 0;border-bottom:1px solid var(--line,#b5aa92)}
 .vote-reason{display:block;margin:4px 0 12px;color:var(--muted,#6e6a60)}
+.enterprise-panel{border-top:1px solid var(--line,#b5aa92);margin-top:20px;padding-top:18px}
+.enterprise-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#b5aa92)}
+.enterprise-inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}

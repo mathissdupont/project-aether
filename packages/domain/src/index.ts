@@ -1,3 +1,4 @@
+import {cancelCharacterConstruction} from './construction';
 import {cancelCharacterApplications} from './citizenship';
 import {cancelCharacterMeetings} from './campaign';
 import {prepareOrganizationRetirement} from './organizations';
@@ -61,6 +62,7 @@ export async function retireCharacter(db: Database, playerId: string, characterI
     const [character] = await tx.select().from(characters).where(eq(characters.id, characterId)).for('update');
     if (!character) throw new DomainError('CHARACTER_NOT_FOUND', 'Karakter bulunamadı.', 404);
     authorize({ playerId, characterId: character.id, status: character.status }, 'character.retire', { ownerId: character.playerId });
+    await cancelCharacterConstruction(tx,character,now);
     await prepareOrganizationRetirement(tx,character);
     await cancelCharacterApplications(tx,character,now);
     await cancelCharacterMeetings(tx,character,now);

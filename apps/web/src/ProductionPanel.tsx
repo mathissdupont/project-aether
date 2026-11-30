@@ -51,7 +51,7 @@ export function ProductionPanel({economy,busy,run,onChanged}:{economy:EconomyDto
       const remaining=Math.max(0,new Date(job.dueAt).getTime()-serverNow);
       return <article className="production-job" key={job.id}><div className="production-job-heading"><h3>{job.name} · {job.batches} parti</h3><span>{labels[job.status]}</span></div>
         <p className="muted">Çıktı: {materialList(job.outputs)}</p>
-        {job.status==='running'&&<><p className="production-clock">{job.attempts>0?`Sunucu yeniden deneyecek (${job.attempts}/5).`:remaining>0?`Kalan süre: ${duration(remaining/1000)}`:'Süre doldu; sunucunun tamamlaması bekleniyor.'}</p><button disabled={busy} onClick={()=>void run(`production-cancel:${job.id}`,async key=>{await api.cancelProduction(job.id,key);await reload();},'Üretim iptal edildi; tüm rezervasyonlar çözüldü.')}>İşi iptal et</button></>}
+        {job.organizationId&&<p>Şirket üretimi; şirket ekranından yönetilir.</p>}{job.status==='running'&&<><p className="production-clock">{job.attempts>0?`Sunucu yeniden deneyecek (${job.attempts}/5).`:remaining>0?`Kalan süre: ${duration(remaining/1000)}`:'Süre doldu; sunucunun tamamlaması bekleniyor.'}</p><button disabled={busy||!!job.organizationId} onClick={()=>void run(`production-cancel:${job.id}`,async key=>{await api.cancelProduction(job.id,key);await reload();},'Üretim iptal edildi; tüm rezervasyonlar çözüldü.')}>İşi iptal et</button></>}
         {job.finishedAt&&<small>{new Date(job.finishedAt).toLocaleString('tr-TR')}</small>}
       </article>;
     })}</div>}<p className="table-note">Son 30 iş. Sayaç yalnızca kalan süreyi gösterir; çıktı sunucu işlemi tamamlandığında stoklarına eklenir. İptal, henüz tüketilmeyen girdileri ve ayrılan kapasiteyi serbest bırakır.</p></section>

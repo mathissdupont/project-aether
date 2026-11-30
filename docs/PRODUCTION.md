@@ -1,5 +1,7 @@
 # M3 süreli üretim sözleşmesi
 
+**M11 güncellemesi:** Aynı tarif, sonlu kaynak ve alan sınırları şirket malikiyle de çalışır. Çalışan tek aktif iş sınırını korur; malzemeler ve çıktı şirkete aittir. [Şirket üretimi ve kamu inşaatı](ENTERPRISE.md).
+
 Üretim, GDD'nin stok, hammadde, iş gücü, tesis kapasitesi ve teknoloji önkoşullarını küçük bir başlangıç zinciriyle uygular. Tarif miktarları, süreleri ve ortak alan kapasiteleri **M3 prototip varsayımlarıdır**; kesinleşmiş oyun dengesi değildir. Araştırma, tesis satın alma/yükseltme, ücretli işçi, lojistik ve NPC karar motoru bu aşamanın kapsamında değildir.
 
 ## Yerel kullanım ve tarifler

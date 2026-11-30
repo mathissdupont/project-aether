@@ -45,6 +45,9 @@ try {
   assert.equal((await fetch(base+'/me/states/'+stateId+'/citizenship')).status,401);
   assert.equal((await fetch(base+'/me/elections/00000000-0000-4000-8000-000000000001/campaign')).status,401);
   assert.equal((await fetch(base+'/elections/00000000-0000-4000-8000-000000000001/campaign')).status,404);
+  assert.equal((await fetch(base+'/companies/00000000-0000-4000-8000-000000000001')).status,401);
+  const construction=await(await fetch(base+'/councils/'+settlementId+'/construction')).json();assert(Array.isArray(construction.projects));
+  assert.equal((await fetch(base+'/me/councils/'+settlementId+'/construction')).status,401);
   const events = await (await fetch(`${base}/events`)).json();
   assert(events.items.length >= 9);
   assert(!(JSON.stringify(world) + JSON.stringify(events)).includes('password_hash'));

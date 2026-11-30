@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {and,asc,desc,eq,gt,inArray,lte,ne,sql} from 'drizzle-orm';
-import {characters,inventories,items,journeys,productionJobs,settlements,stockReservations,travelCargo,travelRoutes,worlds,type Database,type Transaction} from '@aether/db';
+import {constructionProjects,characters,inventories,items,journeys,productionJobs,settlements,stockReservations,travelCargo,travelRoutes,worlds,type Database,type Transaction} from '@aether/db';
 import {WORLD_ID} from '@aether/shared';
 import {MAX_VALUE} from '@aether/shared/economy';
 import {travelDuration,travelStartInput,type JourneyDto,type TravelDto,type TravelStartInput} from '@aether/shared/travel';
@@ -19,11 +19,12 @@ export async function getTravel(db:Database,playerId:string):Promise<TravelDto>{
     const cargo=ids.length?await tx.select({cargo:travelCargo,itemId:inventories.itemId,itemName:items.name}).from(travelCargo).innerJoin(inventories,eq(inventories.id,travelCargo.sourceId)).innerJoin(items,eq(items.id,inventories.itemId)).where(inArray(travelCargo.journeyId,ids)):[];
     const stocks=await tx.select({stock:inventories,itemName:items.name}).from(inventories).innerJoin(items,eq(items.id,inventories.itemId)).where(eq(inventories.characterId,actor.id)).orderBy(asc(inventories.settlementId),asc(inventories.itemId));
     const [production]=await tx.select({id:productionJobs.id}).from(productionJobs).where(and(eq(productionJobs.characterId,actor.id),eq(productionJobs.status,'running')));
+    const building=(await tx.select().from(constructionProjects).where(and(eq(constructionProjects.workerId,actor.id),eq(constructionProjects.status,'running')))).length>0;
     const name=(id:string)=>towns.find(t=>t.id===id)?.name??'Yerleşim';
     const dto=(j:typeof journeys.$inferSelect):JourneyDto=>{const route=routes.find(r=>r.id===j.routeId)!;return {id:j.id,fromId:j.fromId,toId:j.toId,fromName:name(j.fromId),toName:name(j.toId),status:j.status,startedAt:j.startedAt.toISOString(),dueAt:j.dueAt.toISOString(),finishedAt:j.finishedAt?.toISOString()??null,attempts:j.attempts,path:j.fromId===route.fromId?route.path:[...route.path].reverse(),cargo:cargo.filter(c=>c.cargo.journeyId===j.id).map(c=>({itemId:c.itemId,itemName:c.itemName,quantity:c.cargo.quantity.toString()}))};};
     const seen=new Set<string>();
     const available=routes.filter(r=>{if(r.fromId!==actor.settlementId&&r.toId!==actor.settlementId)return false;const other=r.fromId===actor.settlementId?r.toId:r.fromId;if(seen.has(other))return false;seen.add(other);return true;});
-    return {characterId:actor.id,locationId:actor.settlementId,homeId:actor.homeSettlementId,serverNow:new Date().toISOString(),speed:world.speed,canDepart:!active&&!production,unavailableReason:active?'Zaten yolculuktasın.':production?'Önce devam eden üretimini tamamla veya iptal et.':null,
+    return {characterId:actor.id,locationId:actor.settlementId,homeId:actor.homeSettlementId,serverNow:new Date().toISOString(),speed:world.speed,canDepart:!active&&!production&&!building,unavailableReason:building?'Önce inşaat işini tamamla veya iptal et.':active?'Zaten yolculuktasın.':production?'Önce devam eden üretimini tamamla veya iptal et.':null,
       routes:available.map(r=>{const destinationId=r.fromId===actor.settlementId?r.toId:r.fromId;return {id:r.id,destinationId,destinationName:name(destinationId),provinceId:towns.find(t=>t.id===destinationId)!.provinceId,kind:r.kind,durationGameSeconds:r.durationGameSeconds,path:r.fromId===actor.settlementId?r.path:[...r.path].reverse()};}),active:active?dto(active):null,history:history.map(dto),
       stores:stocks.filter(({stock:s})=>s.quantity>0n).map(({stock:s,itemName})=>({settlementId:s.settlementId,settlementName:name(s.settlementId),itemId:s.itemId,itemName,quantity:s.quantity.toString(),available:(s.quantity-s.reserved).toString()}))};
   },{isolationLevel:'repeatable read',accessMode:'read only'});
@@ -38,6 +39,7 @@ export async function startTravel(db:Database,playerId:string,raw:TravelStartInp
     if(superseded)throw new DomainError('ROUTE_UNAVAILABLE','Bu rota güncellendi; yolculuk listesini yenile.',409);
     const [working]=await tx.select({id:productionJobs.id}).from(productionJobs).where(and(eq(productionJobs.characterId,actor.id),eq(productionJobs.status,'running')));
     if(working)throw new DomainError('PRODUCTION_ACTIVE','Üretimin bitmeden yola çıkamazsın.',409);
+    if((await tx.select().from(constructionProjects).where(and(eq(constructionProjects.workerId,actor.id),eq(constructionProjects.status,'running')))).length)throw new DomainError('WORKER_BUSY','İnşaat işin bitmeden yola çıkamazsın.',409);
     await closeCharacterOrders(tx,actor);
     const toId=route.fromId===actor.settlementId?route.toId:route.fromId;
     await provisionEconomy(tx,{...actor,settlementId:toId});

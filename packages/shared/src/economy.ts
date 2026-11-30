@@ -17,6 +17,6 @@ export type EconomyDto = {
   inventory: { itemId: string; name: string; quantity: string; reserved: string; available: string; incoming: string }[];
   history: { id: string; kind: string; delta: string; occurredAt: string; counterparty: string | null }[];
 };
-export type MarketOrderDto = { id: string; sellerId: string; sellerName: string; isNpc: boolean; itemId: string; itemName: string; quantity: string; unitPrice: string; totalPrice: string; status: 'open' | 'filled' | 'cancelled'; createdAt: string };
+export type MarketOrderDto = { id: string;sellerOrganizationId?:string|null; sellerId: string; sellerName: string; isNpc: boolean; itemId: string; itemName: string; quantity: string; unitPrice: string; totalPrice: string; status: 'open' | 'filled' | 'cancelled'; createdAt: string };
 export type MarketDto = { settlementId: string; orders: MarketOrderDto[]; myOrders: MarketOrderDto[];taxRateBps?:number };
-export type EconomicResult = { characterId: string; transactionId?: string; orderId?: string; jobId?: string; deliveryId?:string;journeyId?:string;organizationId?:string;invitationId?:string;applicationId?:string;meetingId?:string;endorsementId?:string;electionId?:string;proposalId?:string };
+export type EconomicResult = { characterId: string; transactionId?: string; orderId?: string; jobId?: string; deliveryId?:string;journeyId?:string;organizationId?:string;invitationId?:string;projectId?:string;applicationId?:string;meetingId?:string;endorsementId?:string;electionId?:string;proposalId?:string };

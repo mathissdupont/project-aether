@@ -183,6 +183,41 @@
       "when": 1796056596867,
       "tag": "0025_participation_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796058512006,
+      "tag": "0026_m11_company_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796058513006,
+      "tag": "0027_company_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796058750087,
+      "tag": "0028_m11_construction",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796058751087,
+      "tag": "0029_construction_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796058752087,
+      "tag": "0030_construction_worker_lock",
+      "breakpoints": true
     }
   ]
 }

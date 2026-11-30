@@ -1,5 +1,11 @@
 # Project Aether mimari kararları
 
+## M11 şirket maliki ve inşaat sözleşmesi
+
+Kişisel ve şirket stokları aynı `inventories`/hareket/rezervasyon günlüğünde, tam bir malik koşuluyla ayrılır. Üretim işinde kuruluş gerçek mal sahibidir; karakter gerçek çalışan ve beceri kaynağı olarak kalır. Ortak tarif, sonlu kaynak ve çalışma kapasitesi yeniden kullanılır. `enterprise-context` şirket yetki/merkez/depo denetimini; `enterprise` depo, pazar ve üretim komutlarını paylaşır. Satışta satıcı/alıcı kuruluş FK'leri banka ve stok yararlanıcısını belirler; aynı ledger/vergileme atomik kullanılır.
+
+`construction` kabul edilmiş yerel karardan proje açar. Şirket malzemesi mevcut stok rezervasyonlarıyla ayrılır. Kamu parası ayrı proje ledger hesabında emanet edilir; tamamlamada malzeme tüketimi, şirkete ödeme ve kamusal kapasite aynı commit'tedir. İptal/başarısızlıkta malzeme serbest ve kamu parası iade olur. Gerçek çalışan üretim/seyahat kilitlerini paylaşır; emeklilik sözleşmeyi kapatır. Kamu kapasitesi tamamlanmış, aynı transaction'daki proje olmadan değiştirilemez. [Kurallar](ENTERPRISE.md).
+
 ## M10 vatandaşlığa kabul ve kampanya etkisi
 
 `citizenship` yerinde kalma denetimiyle başvuru/kabulü, `campaign` süreli toplantı ve kişi/kuruluş desteğini, `political-context` ortak devlet kilidi/vatandaşlık/siyasi olayı içerir. Başvuru kabulü ve vatandaşlık tek transaction'dadır. İlk vatandaşlığa izin veren başlangıç şablonu korunurken DB, diğer vatandaşlık yazmalarında aynı transaction'da kabul edilmiş başvuru ister. Tek vatandaşlık ve tek bekleyen başvuru unique indekslerle korunur. Emeklilik bekleyen başvuru/toplantıyı kapatır.

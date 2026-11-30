@@ -1,3 +1,5 @@
+import {provisionCompany} from '../../packages/domain/src/enterprise-context';
+import {organizations} from '@aether/db';
 import {seedPolitics} from './politics';
 import {seedCivic} from './civic';
 import { characterLifecycle, characters, characterSkills, citizenships, domainEvents, npcProfiles, outboxEvents, populationCohorts, provinceEdges, provinces, resourceDeposits, settlements, states, stateTerritories, worlds, type Database } from '@aether/db';
@@ -34,5 +36,6 @@ export async function seedWorld(db: Database) {
     await seedTravel(tx);
     await seedCivic(tx);
     await seedPolitics(tx);
+    for(const o of await tx.select().from(organizations))if(o.kind==='company')await provisionCompany(tx,o.id,o.settlementId);
   });
 }

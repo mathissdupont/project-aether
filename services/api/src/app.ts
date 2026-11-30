@@ -1,3 +1,5 @@
+import {getEnterprise,transferCompanyStock,sellCompanyStock,buyForCompany,produceForCompany,cancelCompanyOrder,cancelCompanyProduction} from '@aether/domain/enterprise';
+import {getConstruction,startConstruction,cancelConstruction} from '@aether/domain/construction';
 import {applyCitizenship,cancelCitizenship,getCitizenship,startCampaignMeeting,cancelCampaignMeeting,endorseCandidate,getCampaign} from '@aether/domain/participation';
 import {getStatePolitics,startStateElection,standStateElection,withdrawStateCandidacy,voteStateElection,contributeState,grantStateCouncil,resignStateOffice} from '@aether/domain/politics';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -67,7 +69,7 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.get('/api/v1/health', async c => {
     // Touch the DB to distinguish an actual ready API from a static process.
     await db.execute('select 1');
-    return c.json({ status: 'ok', milestone: 10, authMode: config.AUTH_MODE });
+    return c.json({ status: 'ok', milestone: 11, authMode: config.AUTH_MODE });
   });
   app.get('/api/v1/world', async c => c.json(await getWorld(db)));
   app.get('/api/v1/world/activity',async c=>c.json(await getWorldActivity(db)));
@@ -76,6 +78,13 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.post('/api/v1/councils/:id/proposals',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`civic-propose:${playerId}`,5,60000);return c.json(await proposeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)),201);});
   app.post('/api/v1/civic-proposals/:id/votes',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await voteCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
   app.post('/api/v1/councils/:id/contributions',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await contributeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
+  app.get('/api/v1/companies/:id',requireSession,async c=>{const id=uuid.parse(c.req.param('id')),playerId=c.get('session')!.playerId;return c.json(await getEnterprise(db,playerId,id,await getProduction(db,playerId,id)));});
+  for(const action of ['stock','orders','production'] as const)app.post('/api/v1/companies/:id/'+action,requireSession,async c=>{const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),body:unknown=await c.req.json(),key=receiptKey(c);await consumeRateLimit(db,'commands:'+playerId,30,60000);return c.json(action==='stock'?await transferCompanyStock(db,playerId,id,body,key):action==='orders'?await sellCompanyStock(db,playerId,id,body,key):await produceForCompany(db,playerId,id,body,key));});
+  for(const action of ['buy','cancel'] as const)app.post('/api/v1/companies/:id/orders/:orderId/'+action,requireSession,async c=>{const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),orderId=uuid.parse(c.req.param('orderId'));z.object({}).strict().parse(await c.req.json());await consumeRateLimit(db,'commands:'+playerId,30,60000);return c.json(action==='buy'?await buyForCompany(db,playerId,id,orderId,receiptKey(c)):await cancelCompanyOrder(db,playerId,id,orderId,receiptKey(c)));});
+  app.post('/api/v1/companies/:id/production/:jobId/cancel',requireSession,async c=>{const playerId=c.get('session')!.playerId;z.object({}).strict().parse(await c.req.json());await consumeRateLimit(db,'commands:'+playerId,30,60000);return c.json(await cancelCompanyProduction(db,playerId,uuid.parse(c.req.param('id')),uuid.parse(c.req.param('jobId')),receiptKey(c)));});
+  app.get('/api/v1/councils/:id/construction',async c=>c.json(await getConstruction(db,uuid.parse(c.req.param('id')))));
+  app.get('/api/v1/me/councils/:id/construction',requireSession,async c=>c.json(await getConstruction(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));
+  for(const action of ['start','cancel'] as const)app.post('/api/v1/construction/:id/'+action,requireSession,async c=>{const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),body:unknown=await c.req.json();await consumeRateLimit(db,'commands:'+playerId,30,60000);if(action==='cancel')z.object({}).strict().parse(body);return c.json(action==='start'?await startConstruction(db,playerId,id,body,receiptKey(c)):await cancelConstruction(db,playerId,id,receiptKey(c)));});
   app.get('/api/v1/me/states/:id/citizenship',requireSession,async c=>c.json(await getCitizenship(db,c.get('session')!.playerId,uuid.parse(c.req.param('id')))));
   app.get('/api/v1/elections/:id/campaign',async c=>c.json(await getCampaign(db,uuid.parse(c.req.param('id')))));
   app.get('/api/v1/me/elections/:id/campaign',requireSession,async c=>c.json(await getCampaign(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));

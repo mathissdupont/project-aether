@@ -21,5 +21,5 @@ export function productionDueAt(start:Date,durationGameSeconds:number,batches:bi
   if(!Number.isInteger(durationGameSeconds)||durationGameSeconds<=0||batches<1n||batches>100n||!Number.isInteger(speed)||speed<=0)throw new Error('Invalid production timing');
   return new Date(start.getTime()+durationGameSeconds*Number(batches)*1000/speed);
 }
-export type ProductionJobDto={id:string;recipeId:string;recipeVersion:number;name:string;batches:string;status:'running'|'completed'|'cancelled'|'failed';startedAt:string;dueAt:string;finishedAt:string|null;inputs:Material[];outputs:Material[];attempts:number;lastErrorCode:string|null;nextAttemptAt:string};
+export type ProductionJobDto={id:string;organizationId?:string|null;recipeId:string;recipeVersion:number;name:string;batches:string;status:'running'|'completed'|'cancelled'|'failed';startedAt:string;dueAt:string;finishedAt:string|null;inputs:Material[];outputs:Material[];attempts:number;lastErrorCode:string|null;nextAttemptAt:string};
 export type ProductionDto={characterId:string;serverNow:string;speed:number;site:{id:string;name:string;capacity:number;occupied:number};recipes:(RecipeDefinition&{sourceAvailable:string|null;canStart:boolean;unavailableReason:string|null})[];jobs:ProductionJobDto[]};

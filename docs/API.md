@@ -1,8 +1,30 @@
 # Project Aether HTTP API
 
+## M11 şirket varlıkları ve kamu inşaatı
+
+Sağlık sürümü **11**. Mutasyonlar oturum/aktif karakter, Origin/CSRF, hız sınırı ve UUID `Idempotency-Key` ister. Şirket stoku ve üretimi özeldir. Aktör, şirket merkezi, süre, hak, malzeme listesi ve kamu ödeme tutarı sunucuda belirlenir.
+
+| Yöntem / rota | Sözleşme |
+| --- | --- |
+| GET `/companies/:id` | Aktif üyeye şirket deposu, kasa, üretim tarifleri/işleri, şirket ve yerel pazar emirleri, son 30 depo hareketi. |
+| POST `/companies/:id/stock` | `{itemId,quantity,direction:'deposit'\|'withdraw'}`; merkezde gerçek kişisel/şirket stok aktarımı. |
+| POST `/companies/:id/orders` | `{itemId,quantity,unitPrice}` şirket satış emri. |
+| POST `/companies/:id/orders/:orderId/buy` | `{}` şirket kasasıyla yerel emrin tamamını alır. |
+| POST `/companies/:id/orders/:orderId/cancel` | `{}` kendi şirket emrini iptal eder. |
+| POST `/companies/:id/production` | `{siteId,recipeId,batches}` ortak alan/gerçek çalışanla şirket üretimi. |
+| POST `/companies/:id/production/:jobId/cancel` | `{}` şirket işi ve rezervasyonlarını kapatır. |
+| GET `/councils/:id/construction` | Yerleşimin genel proje/sonuç listesi; özel şirket stok/kasa yok. |
+| GET `/me/councils/:id/construction` | Aynı veri + oturum sahibinin sözleşme yetkili yerel şirketleri. |
+| POST `/construction/:id/start` | `{organizationId}` onaylı projeye tek şirket sözleşmesi. |
+| POST `/construction/:id/cancel` | `{}` yüklenici şirket yetkilisinden iptal/iade. |
+
+Şirket kimliği kuruluş UUID'sidir. Meclis URL'si yerleşim UUID'sini kullanmaya devam eder. Tutar/adetler pozitif tam sayı metnidir. Yeni öneri `{kind:'workshop-building',title}` olup 160 birim/10 odun/8 taş/720 oyun saniyesi şablonu ve iki ek çalışma yeri sunucudan gelir. Mevcut `workshop-expansion` açık alan büyütmesi korunur; bekleyen inşaatla çakışamaz. Kişisel üretim iş DTO'su isteğe bağlı `organizationId` taşıyabilir; şirket işi kişisel iptal endpoint'inden yönetilemez.
+
+Yazmalar 200 döner. Hak 403, kaynak yokluğu 404, kapalı/meşgul iş veya yetersiz varlık 409, geçersiz gövde 400. `construction` batch raporu dünya işçisine eklendi. Ayrıntılar [ENTERPRISE.md](ENTERPRISE.md).
+
 ## M10 vatandaşlık başvurusu ve seçim kampanyası
 
-Güncel sağlık yanıtı milestone **10**. Bütün yollar `/api/v1` altında; mutasyonlar oturum, aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` ister. Süre, aktör, puan, destekçi listesi ve sonuç istemciden alınmaz. Başvuru kişiseldir; kampanya gözlemi geneldir.
+Güncel sağlık yanıtı milestone **11**. Bütün yollar `/api/v1` altında; mutasyonlar oturum, aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` ister. Süre, aktör, puan, destekçi listesi ve sonuç istemciden alınmaz. Başvuru kişiseldir; kampanya gözlemi geneldir.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -19,7 +41,7 @@ Yazmalar 200 döner. Yanlış gövde 400, hak/kuruluş sahibi/yerel başvuru ihl
 
 ## M9 devlet seçimi ve bütçesi
 
-Sağlık yanıtı milestone **10**. Tüm yollar `/api/v1` altındadır. Kamu gözlemi dışındaki rotalar oturum, mutasyonlar CSRF/Origin, hız sınırı, aktif karakter ve UUID `Idempotency-Key` gerektirir. Bilinmeyen alanlar reddedilir; aktör, seçmen sayısı, faz süreleri ve görev yetkisi istemciden alınmaz.
+Sağlık yanıtı milestone **11**. Tüm yollar `/api/v1` altındadır. Kamu gözlemi dışındaki rotalar oturum, mutasyonlar CSRF/Origin, hız sınırı, aktif karakter ve UUID `Idempotency-Key` gerektirir. Bilinmeyen alanlar reddedilir; aktör, seçmen sayısı, faz süreleri ve görev yetkisi istemciden alınmaz.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -39,7 +61,7 @@ Hak eksikliği 403; mevcut seçim/görev, kapanmış süre, yinelenen oy ve yete
 
 ## M8 yerel siyaset ve dünya faaliyeti
 
-Güncel sağlık yanıtı milestone **10**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
+Güncel sağlık yanıtı milestone **11**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -56,7 +78,7 @@ Pazar DTO'su `taxRateBps` de içerir. Alıcı brüt bedeli öder; satıcının p
 
 ## M7 kuruluş rotaları
 
-Güncel sağlık yanıtı milestone **10**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
+Güncel sağlık yanıtı milestone **11**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
 
 | Yöntem / rota | Gövde veya veri / yetki |
 | --- | --- |
@@ -150,7 +172,7 @@ GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 
 
 ## M6 seyahat
 
-Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 10'dur.
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 11'dir.
 
 | Yöntem / rota | İstek veya yanıt |
 | --- | --- |

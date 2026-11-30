@@ -1,3 +1,4 @@
+import {provisionCompany} from './enterprise-context';
 import {randomUUID} from 'node:crypto';
 import {and,asc,desc,eq,gt,ilike,inArray,sql} from 'drizzle-orm';
 import {characters,ledgerAccounts,organizationActions,organizationInvitations,organizationMemberships,organizations,type Database,type Transaction} from '@aether/db';
@@ -51,6 +52,7 @@ export async function createOrganization(db:Database,playerId:string,raw:unknown
     await tx.execute(sql`INSERT INTO organizations(id,world_id,settlement_id,name,name_key,kind,owner_id) VALUES(${id},${actor.worldId},${actor.settlementId},${input.name},${nameKey},${input.kind},${actor.id})`);
     const [o]=await tx.select().from(organizations).where(eq(organizations.id,id));
     await tx.execute(sql`INSERT INTO ledger_accounts(world_id,organization_id,kind) VALUES(${actor.worldId},${o.id},'organization')`);
+    if(o.kind==='company')await provisionCompany(tx,o.id,o.settlementId);
     await audit(tx,o,actor,'created',actor.id);await tx.execute(sql`INSERT INTO organization_memberships(organization_id,character_id,role) VALUES(${o.id},${actor.id},'owner')`);return {characterId:actor.id,organizationId:o.id};
   });
 }
@@ -113,6 +115,7 @@ export async function organizationMoney(db:Database,playerId:string,id:string,ac
 export async function closeOrganization(db:Database,playerId:string,id:string,key:string){
   return economicCommand(db,playerId,key,'organization.close',{id},async(tx,actor)=>{
     await lockCharacters(tx,[actor.id],{actor});const o=await lockOrg(tx,id);await memberFor(tx,o,actor,true);const [treasury]=await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.organizationId,id));if(treasury.balance!==0n)throw new DomainError('TREASURY_NOT_EMPTY','Kapatmadan önce ortak kasadaki parayı üyelere öde.',409);
+    if((await tx.execute(sql`SELECT 1 FROM inventories WHERE organization_id=${id} AND (quantity<>0 OR reserved<>0 OR incoming<>0) UNION ALL SELECT 1 FROM production_jobs WHERE organization_id=${id} AND status='running' UNION ALL SELECT 1 FROM market_orders WHERE seller_organization_id=${id} AND status='open' UNION ALL SELECT 1 FROM construction_projects WHERE organization_id=${id} AND status='running' LIMIT 1`)).rows.length)throw new DomainError('COMPANY_ASSETS_REMAIN','Şirket deposunu ve devam eden işleri kapatmadan kuruluşu kapatamazsın.',409);
     const members=await tx.select().from(organizationMemberships).where(and(eq(organizationMemberships.organizationId,id),eq(organizationMemberships.status,'active')));
     for(const m of members){await audit(tx,o,actor,'closed',m.characterId);await tx.update(organizationMemberships).set({status:'left',endedAt:new Date()}).where(eq(organizationMemberships.id,m.id));}
     await tx.update(organizationInvitations).set({status:'revoked'}).where(and(eq(organizationInvitations.organizationId,id),eq(organizationInvitations.status,'pending')));await tx.update(organizations).set({status:'closed'}).where(eq(organizations.id,id));return {characterId:actor.id,organizationId:id};

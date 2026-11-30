@@ -1,5 +1,7 @@
 # M7 — kuruluş, üyelik ve ortak kasa
 
+**M11 güncellemesi:** Şirketler artık ayrı stok, ortak tariflerle üretim, gerçek pazar işlemleri ve kamu inşaatı sözleşmesi kullanır. Güncel hak, merkez, kapatma ve mal sahipliği kuralları [ENTERPRISE.md](ENTERPRISE.md) içindedir. Aşağıdaki metin M7 çekirdeğinin kaydıdır.
+
 **Kuruluşlar** ekranında şirket, lonca veya dernek açılır. Üç tür aynı üyelik ve kasa motorunu kullanır; tür seçmek siyasi makam, üretim tesisi, özel meslek veya ek gelir vermez. Merkez kurucunun o an bulunduğu yerleşimdir ve bu sürümde taşınmaz. Yeni kuruluş ücretsiz ve **sıfır kasayla** başlar.
 
 ## Üyelik ve yetki

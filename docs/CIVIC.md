@@ -1,5 +1,7 @@
 # M8 — yerel çalışma meclisi ve gerçek kamu bütçesi
 
+**M11 güncellemesi:** Basit açık alan büyütmesinin yanında `workshop-building` kararıyla malzemeli kapalı atölye yapılabilir. Meclis kabulü proje açar; şirket sözleşmesi, emanet bütçe, gerçek malzeme ve süre sonrası kapasite artar. [Güncel inşaat kuralları](ENTERPRISE.md). M9–M10 vatandaşlık ve seçimleri ayrıca çalışır; aşağıdaki metin M8 çekirdeğinin kaydıdır.
+
 Bu sürüm, oyuncunun ekonomik bir konuda öneri sunması, sakinlerin açık oy vermesi ve kabul edilen kararın gerçek pazara/altyapıya uygulanması döngüsünü açar. **36 yerleşimin her birinde bir çalışma meclisi** vardır. Merkezî devlet anayasası, egemenlik, krallık/veraset veya vatandaşlık değiştirilmez. Yerel meclislerin bu iki ekonomik konudaki yetkisi, test edilmek üzere eklenen açık bir MVP varsayımıdır; devletlerin bütün siyasi sistemi tamamlanmış değildir.
 
 ## Kararlar ve haklar

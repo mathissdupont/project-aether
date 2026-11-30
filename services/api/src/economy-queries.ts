@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
-import { characters, inventories, items, ledgerAccounts, marketOrders,localCouncils, type Database, type Transaction } from '@aether/db';
+import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { characters, inventories, items, ledgerAccounts, marketOrders,organizations,localCouncils, type Database, type Transaction } from '@aether/db';
 import { WORLD_ID } from '@aether/shared';
 import type { EconomyDto, MarketDto, MarketOrderDto } from '@aether/shared/economy';
 import { DomainError } from '@aether/domain';
@@ -34,10 +34,10 @@ export async function getEconomy(db: Database, playerId: string): Promise<Econom
 export async function getMarket(db: Database, playerId: string): Promise<MarketDto> {
   return db.transaction(async tx => {
     const actor = await activeActor(tx, playerId);
-    const selection = { order: marketOrders, sellerName: characters.name, isNpc: characters.isNpc, itemName: items.name };
-    const open = await tx.select(selection).from(marketOrders).innerJoin(characters, eq(characters.id, marketOrders.sellerId)).innerJoin(items, eq(items.id, marketOrders.itemId)).where(and(eq(marketOrders.settlementId, actor.settlementId), eq(marketOrders.status, 'open'))).orderBy(asc(marketOrders.createdAt), asc(marketOrders.id)).limit(100);
-    const mine = await tx.select(selection).from(marketOrders).innerJoin(characters, eq(characters.id, marketOrders.sellerId)).innerJoin(items, eq(items.id, marketOrders.itemId)).where(eq(marketOrders.sellerId, actor.id)).orderBy(desc(marketOrders.createdAt), desc(marketOrders.id)).limit(50);
-    const dto = (row: typeof open[number]): MarketOrderDto => ({ id: row.order.id, sellerId: row.order.sellerId, sellerName: row.sellerName, isNpc: row.isNpc, itemId: row.order.itemId, itemName: row.itemName, quantity: row.order.quantity.toString(), unitPrice: row.order.unitPrice.toString(), totalPrice: (row.order.quantity * row.order.unitPrice).toString(), status: row.order.status, createdAt: row.order.createdAt.toISOString() });
+    const selection = { order: marketOrders, sellerName: sql<string>`COALESCE(${organizations.name},${characters.name})`, isNpc: characters.isNpc, itemName: items.name };
+    const open = await tx.select(selection).from(marketOrders).innerJoin(characters, eq(characters.id, marketOrders.sellerId)).innerJoin(items, eq(items.id, marketOrders.itemId)).leftJoin(organizations,eq(organizations.id,marketOrders.sellerOrganizationId)).where(and(eq(marketOrders.settlementId, actor.settlementId), eq(marketOrders.status, 'open'))).orderBy(asc(marketOrders.createdAt), asc(marketOrders.id)).limit(100);
+    const mine = await tx.select(selection).from(marketOrders).innerJoin(characters, eq(characters.id, marketOrders.sellerId)).innerJoin(items, eq(items.id, marketOrders.itemId)).leftJoin(organizations,eq(organizations.id,marketOrders.sellerOrganizationId)).where(and(eq(marketOrders.sellerId, actor.id),isNull(marketOrders.sellerOrganizationId))).orderBy(desc(marketOrders.createdAt), desc(marketOrders.id)).limit(50);
+    const dto = (row: typeof open[number]): MarketOrderDto => ({ id: row.order.id,sellerOrganizationId:row.order.sellerOrganizationId, sellerId: row.order.sellerId, sellerName: row.sellerName, isNpc: row.isNpc, itemId: row.order.itemId, itemName: row.itemName, quantity: row.order.quantity.toString(), unitPrice: row.order.unitPrice.toString(), totalPrice: (row.order.quantity * row.order.unitPrice).toString(), status: row.order.status, createdAt: row.order.createdAt.toISOString() });
     const [policy]=await tx.select().from(localCouncils).where(eq(localCouncils.settlementId,actor.settlementId));
     return { taxRateBps:policy?.taxRateBps??0,settlementId: actor.settlementId, orders: open.map(dto), myOrders: mine.map(dto) };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });

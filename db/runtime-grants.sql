@@ -64,3 +64,15 @@ GRANT INSERT (id,election_id,candidate_id,settlement_id,started_at,due_at,next_a
 GRANT UPDATE (status,next_attempt_at,attempts,finished_at,finished_in_xid,result) ON campaign_meetings TO aether_app;
 GRANT INSERT (id,election_id,candidate_id,actor_id,organization_id,supporter_ids,created_at) ON campaign_endorsements TO aether_app;
 GRANT INSERT (reason) ON state_votes TO aether_app;
+
+GRANT INSERT (organization_id) ON inventories TO aether_app;
+GRANT INSERT (organization_id) ON production_jobs TO aether_app;
+GRANT INSERT (market_order_id) ON inventory_operations TO aether_app;
+GRANT UPDATE (buyer_organization_id) ON market_orders TO aether_app;
+
+GRANT INSERT (project_id) ON ledger_accounts TO aether_app;
+GRANT INSERT (construction_project_id) ON inventory_operations TO aether_app;
+GRANT INSERT (id,proposal_id,council_id,base_capacity,target_capacity,cost) ON construction_projects TO aether_app;
+GRANT UPDATE (organization_id,worker_id,status,started_at,due_at,next_attempt_at,started_in_xid,finished_at,finished_in_xid,attempts,result) ON construction_projects TO aether_app;
+GRANT INSERT ON construction_materials,construction_payments TO aether_app;
+GRANT UPDATE (workshop_built) ON production_sites TO aether_app;

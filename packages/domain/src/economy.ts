@@ -1,7 +1,8 @@
+import {company,companyStock} from './enterprise-context';
 import {applyMarketLevy} from './civic-fiscal';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { characters, commandReceipts, inventories, inventoryMovements, inventoryOperations, items, ledgerAccounts, ledgerEntries, ledgerTransactions, marketOrders, playerProfiles, stockReservations, worlds,journeys, type Database, type Transaction } from '@aether/db';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { organizations,characters, commandReceipts, inventories, inventoryMovements, inventoryOperations, items, ledgerAccounts, ledgerEntries, ledgerTransactions, marketOrders, playerProfiles, stockReservations, worlds,journeys, type Database, type Transaction } from '@aether/db';
 import { WORLD_ID, worldClock } from '@aether/shared';
 import { ISSUANCE_ACCOUNT_ID, ITEM_CATALOG, MAX_VALUE, moneyTransferInput, positiveUnits, sellOrderInput, stockTransferInput, type EconomicResult, type MoneyTransferInput, type SellOrderInput, type StockTransferInput } from '@aether/shared/economy';
 import { DomainError, recordEvent } from './core';
@@ -73,7 +74,7 @@ export async function inventory(tx: Transaction, actor: Character, itemId: strin
   if (!row) throw new DomainError('ITEM_NOT_FOUND', 'Ürün bulunamadı.', 404);
   return row;
 }
-export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization'|'civic'|'state', reference: string, metadata: unknown = {}) {
+export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization'|'civic'|'state'|'construction', reference: string, metadata: unknown = {}) {
   // All participating character rows are already locked in canonical order.
   const accounts = await tx.select().from(ledgerAccounts).where(inArray(ledgerAccounts.id, [fromId, toId].sort())).orderBy(asc(ledgerAccounts.id));
   const from = accounts.find(a => a.id === fromId), to = accounts.find(a => a.id === toId);
@@ -122,24 +123,26 @@ export async function createSellOrder(db: Database, playerId: string, raw: SellO
   const input = sellOrderInput.parse(raw);
   return economicCommand(db, playerId, key, 'market.create', input, (tx, actor) => createSellOrderAction(tx, actor, input));
 }
-export async function createSellOrderAction(tx: Transaction, actor: Character, input: SellOrderInput, now = new Date()) {
+export async function createSellOrderAction(tx: Transaction, actor: Character, input: SellOrderInput, now = new Date(),organizationId:string|null=null) {
   input=sellOrderInput.parse(input);
   await lockCharacters(tx,[actor.id],{actor});
-  const stock = await inventory(tx, actor, input.itemId), quantity = BigInt(input.quantity);
+  if(organizationId)await company(tx,organizationId,actor);
+  const stock = await (organizationId?companyStock(tx,organizationId,input.itemId):inventory(tx, actor, input.itemId)), quantity = BigInt(input.quantity);
   if (stock.quantity - stock.reserved < quantity) throw new DomainError('INSUFFICIENT_STOCK', 'Satışa ayrılabilecek stok yetersiz.', 409);
   const [reservation] = await tx.insert(stockReservations).values({ inventoryId: stock.id, quantity }).returning();
-  const [order] = await tx.insert(marketOrders).values({ sellerId: actor.id, settlementId: actor.settlementId, itemId: input.itemId, quantity, unitPrice: BigInt(input.unitPrice), reservationId: reservation.id }).returning();
+  const [order] = await tx.insert(marketOrders).values({ sellerOrganizationId:organizationId,sellerId: actor.id, settlementId: actor.settlementId, itemId: input.itemId, quantity, unitPrice: BigInt(input.unitPrice), reservationId: reservation.id }).returning();
   await moveStock(tx, order.id, actor.id, 'hold', [{ inventoryId: stock.id, delta: 0n, reservedDelta: quantity }]);
   await privateEvent(tx, actor, 'market.created', 'Satış emri ve stok rezervasyonu kaydedildi.', order.id, now);
   return { characterId: actor.id, orderId: order.id };
 }
-async function releaseOrder(tx: Transaction, actor: Character, order: typeof marketOrders.$inferSelect) {
+export async function releaseOrder(tx: Transaction, actor: Character, order: typeof marketOrders.$inferSelect) {
   const [reservation] = await tx.select().from(stockReservations).where(eq(stockReservations.id, order.reservationId)).for('update');
   if (reservation.status !== 'held') throw new DomainError('ORDER_CLOSED', 'Satış emri artık açık değil.', 409);
   await tx.update(stockReservations).set({ status: 'released' }).where(eq(stockReservations.id, reservation.id));
   await tx.update(marketOrders).set({ status: 'cancelled' }).where(eq(marketOrders.id, order.id));
   const operationId = randomUUID();
-  await moveStock(tx, operationId, actor.id, 'release', [{ inventoryId: reservation.inventoryId, delta: 0n, reservedDelta: -reservation.quantity }]);
+  await tx.execute(sql`INSERT INTO inventory_operations(id,actor_id,kind,market_order_id) VALUES(${operationId},${actor.id},'release',${order.id})`);
+  await tx.insert(inventoryMovements).values({operationId,inventoryId:reservation.inventoryId,delta:0n,reservedDelta:-reservation.quantity});
   await privateEvent(tx, actor, 'market.cancelled', 'Satış emri iptal edildi; stok serbest bırakıldı.', operationId);
 }
 export async function cancelSellOrder(db: Database, playerId: string, orderId: string, key: string) {
@@ -147,6 +150,7 @@ export async function cancelSellOrder(db: Database, playerId: string, orderId: s
     await lockCharacters(tx,[actor.id],{actor});
     const [order] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId)).for('update');
     if (!order) throw new DomainError('ORDER_NOT_FOUND', 'Satış emri bulunamadı.', 404);
+    if(order.sellerOrganizationId)throw new DomainError('COMPANY_ORDER','Şirket emrini şirket ekranından yönet.',403);
     if (order.sellerId !== actor.id) throw new DomainError('FORBIDDEN', 'Yalnızca kendi satış emrini iptal edebilirsin.', 403);
     if (order.status !== 'open') throw new DomainError('ORDER_CLOSED', 'Satış emri artık açık değil.', 409);
     await releaseOrder(tx, actor, order);
@@ -156,25 +160,28 @@ export async function cancelSellOrder(db: Database, playerId: string, orderId: s
 export async function buySellOrder(db: Database, playerId: string, orderId: string, key: string) {
   return economicCommand(db, playerId, key, 'market.buy', { orderId }, (tx, actor) => buySellOrderAction(tx, actor, orderId, `trade:${playerId}:${key}`));
 }
-export async function buySellOrderAction(tx: Transaction, actor: Character, orderId: string, reference: string, now = new Date()) {
+export async function buySellOrderAction(tx: Transaction, actor: Character, orderId: string, reference: string, now = new Date(),organizationId:string|null=null) {
   const [snapshot] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId));
   if (!snapshot) throw new DomainError('ORDER_NOT_FOUND', 'Satış emri bulunamadı.', 404);
   distinctActors(actor.id, snapshot.sellerId);
-  const actors = await lockCharacters(tx,[actor.id, snapshot.sellerId],{actor});
+  const actors = await lockCharacters(tx,snapshot.sellerOrganizationId?[actor.id]:[actor.id,snapshot.sellerId],{actor});
+  for(const id of [...new Set([organizationId,snapshot.sellerOrganizationId].filter((id):id is string=>!!id))].sort())await tx.select().from(organizations).where(eq(organizations.id,id)).for('update');
+  if(organizationId)await company(tx,organizationId,actor);
+  if(snapshot.sellerOrganizationId){const [o]=await tx.select().from(organizations).where(eq(organizations.id,snapshot.sellerOrganizationId));if(!o||o.status!=='active')throw new DomainError('COMPANY_CLOSED','Satıcı şirket kapanmış.',409);if(organizationId===o.id)throw new DomainError('SELF_TRANSFER','Şirket kendi emrini satın alamaz.',409);}
   const seller = actors.find(a => a.id === snapshot.sellerId)!;
-  checkDestination(actor, seller);
+  if(!snapshot.sellerOrganizationId)checkDestination(actor, seller);
   const [order] = await tx.select().from(marketOrders).where(eq(marketOrders.id, orderId)).for('update');
   if (order.status !== 'open') throw new DomainError('ORDER_CLOSED', 'Satış emri artık açık değil.', 409);
   if (order.settlementId !== actor.settlementId) throw new DomainError('LOCAL_DELIVERY_ONLY', 'Bu satış emri başka bir yerleşimde.', 409);
   const [reservation] = await tx.select().from(stockReservations).where(eq(stockReservations.id, order.reservationId)).for('update');
   if (reservation.status !== 'held') throw new DomainError('ORDER_CLOSED', 'Satış emrinin rezervasyonu kapalı.', 409);
-  const from = await inventory(tx, seller, order.itemId), to = await inventory(tx, actor, order.itemId);
+  const from = await (order.sellerOrganizationId?companyStock(tx,order.sellerOrganizationId,order.itemId):inventory(tx,seller,order.itemId)), to = await (organizationId?companyStock(tx,organizationId,order.itemId):inventory(tx,actor,order.itemId));
   if (from.quantity < order.quantity || from.reserved < order.quantity) throw new DomainError('INSUFFICIENT_STOCK', 'Satış rezervasyonu karşılanamadı.', 409);
   if (to.quantity + to.incoming + order.quantity > MAX_VALUE) throw new DomainError('AMOUNT_LIMIT', 'Stok miktarı sınırı aşıldı.', 409);
-  const buyerWallet = await wallet(tx, actor.id), sellerWallet = await wallet(tx, seller.id);
+  const buyerWallet = organizationId?(await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.organizationId,organizationId)))[0]:await wallet(tx,actor.id),sellerWallet=order.sellerOrganizationId?(await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.organizationId,order.sellerOrganizationId)))[0]:await wallet(tx,seller.id);
   const posting = await postMoney(tx, buyerWallet.id, sellerWallet.id, order.quantity * order.unitPrice, actor.id, 'trade', reference, { orderId });
   await tx.update(stockReservations).set({ status: 'consumed' }).where(eq(stockReservations.id, reservation.id));
-  await tx.update(marketOrders).set({ status: 'filled', buyerId: actor.id, transactionId: posting.id }).where(eq(marketOrders.id, order.id));
+  await tx.update(marketOrders).set({ status: 'filled', buyerId: actor.id,buyerOrganizationId:organizationId, transactionId: posting.id }).where(eq(marketOrders.id, order.id));
   await moveStock(tx, posting.id, actor.id, 'trade', [{ inventoryId: from.id, delta: -order.quantity, reservedDelta: -order.quantity }, { inventoryId: to.id, delta: order.quantity }]);
   await applyMarketLevy(tx,actor.id,order);
   await privateEvent(tx, actor, 'market.filled', 'Pazar alışverişi tamamlandı.', posting.id, now);
@@ -182,7 +189,7 @@ export async function buySellOrderAction(tx: Transaction, actor: Character, orde
 }
 /** Called after the lifecycle service locks the character. No inheritance or automatic liquidation. */
 export async function closeCharacterOrders(tx: Transaction, actor: Character) {
-  const orders = await tx.select().from(marketOrders).where(and(eq(marketOrders.sellerId, actor.id), eq(marketOrders.status, 'open'))).orderBy(asc(marketOrders.id)).for('update');
+  const orders = await tx.select().from(marketOrders).where(and(eq(marketOrders.sellerId, actor.id),isNull(marketOrders.sellerOrganizationId), eq(marketOrders.status, 'open'))).orderBy(asc(marketOrders.id)).for('update');
   for (const order of orders) await releaseOrder(tx, actor, order);
 }
 

@@ -1,3 +1,4 @@
+import {processDueConstruction} from '@aether/domain/construction';
 import {processDueApplications,processDueMeetings} from '@aether/domain/participation';
 import {processDueElections} from '@aether/domain/politics';
 import {processDueCivic} from '@aether/domain/civic';
@@ -27,8 +28,9 @@ export async function runWorldCycle(db:Database,now=new Date(),limit=25,options:
   const campaigns=await processDueMeetings(db,now,limit);
   const elections=await processDueElections(db,now,limit);
   const civic=await processDueCivic(db,now,limit);
+  const construction=await processDueConstruction(db,now,limit);
   const travel=await processDueTravel(db,now,limit);
   const production=await processDueProduction(db,now,limit);
   const npcs=options.npcLimit===0?null:await processDueNpcs(db,now,options.npcLimit??10);
-  return {...checkpoint,admissions,campaigns,elections,civic,travel,production,npcs};
+  return {...checkpoint,admissions,campaigns,elections,civic,construction,travel,production,npcs};
 }
