@@ -75,7 +75,7 @@ describe('React interface behavior (DOM, not a rendered browser)', () => {
   it('renders only the implemented world, chronicle and economy modules', async () => {
     render(<App/>); await screen.findByRole('heading', { name: 'Aether dünyası' });
     const nav = screen.getByRole('navigation', { name: 'Ana gezinme' });
-    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['Dünya atlası', 'Dünya kroniği', 'Hazine ve pazar', 'Kuruluşlar', 'Yerel siyaset']);
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['Dünya atlası', 'Dünya kroniği', 'Hazine ve pazar', 'Kuruluşlar', 'Yerel siyaset', 'Devlet siyaseti']);
   });
   it('preserves an idempotency key on retry, reports errors and submits the selected start path', async () => {
     mocked.createCharacter.mockRejectedValueOnce(new Error('Yanıt alınamadı')).mockResolvedValueOnce({});

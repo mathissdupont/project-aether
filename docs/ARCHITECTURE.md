@@ -1,5 +1,13 @@
 # Project Aether mimari kararları
 
+## M9 vatandaşlık, seçim ve kamu bütçesi
+
+`packages/domain/politics` sekiz değişmez kurum kaydını, açılışta sabit vatandaş seçmen listesini, adaylık/oy fazlarını ve süreli görevleri uygular. Halk temsilciliği devlet yönetim biçiminden ayrı bir kamu bütçesi yetkisidir. `authorization` modülü emeklilik ve `state.manage` denetimini paylaşır; yetki bağlamını yalnız güncel DB vatandaşlığı ve seçimden doğmuş görev kurar. Karakter emekliliği görevleri aynı transaction'da kapatır.
+
+Hesap → kimlik sırasıyla karakter → devlet advisory kilidi → seçim/hedef meclis sırası kullanılır. Kurum tabloları UPDATE yetkisi gerektirmez. Oy/elector/candidate foreign key'leri, tek açık seçim/tek görev indeksleri, ertelenmiş sonuç/görev doğrulaması ve append-only geçmiş DB'de de korunur. İşçi aynı dünya checkpoint'inden bağımsız seçim batch'i tarar, atomik hata/yeniden deneme uygular; kaçırılmış tüm oy penceresini sonuçsuz kapatır.
+
+Devlet cüzdanı mevcut çift kayıtlı ledger'ı kullanır. Katkı kişisel cüzdandan, aktarım yalnız yetkili temsilciden güncel egemenlikteki yerel kamu hesabına yapılır. Aynı transaction'ın devlet makbuzu hem devlet hem yerel para tetikleyicilerini doğrular. Yeni para üretilmez; mutabakat ve kamu hesap dökümü gelen fonu içerir. [Kurallar ve sınırlar](POLITICS.md).
+
 ## M8 yerel karar ve kamu maliyesi
 
 `packages/domain/civic` sabit seçmen listesiyle öneri/oy/sonucu, `civic-fiscal` ise ortak ledger üzerinden katkı, satış vergisi ve kamu işçiliğini uygular. Yerel çalışma meclisinin pazar vergisi ve ortak alan kapasitesindeki yetkisi bu sürümün açık MVP varsayımıdır; vatandaşlık veya devlet yönetim biçimi yerine geçmez. Sonuç üç gerçek dakika sonrası sunucuda işlenir.

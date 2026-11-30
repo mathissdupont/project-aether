@@ -11,6 +11,7 @@
     "./work": "./src/work.ts",
     "./travel": "./src/travel.ts",
     "./organizations": "./src/organizations.ts",
-    "./civic": "./src/civic.ts"
+    "./civic": "./src/civic.ts",
+    "./politics": "./src/politics.ts"
   }
 }

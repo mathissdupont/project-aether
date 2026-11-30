@@ -1,5 +1,5 @@
-import { and, desc, eq, isNull, lt, or } from 'drizzle-orm';
-import { characters, characterSkills, citizenships, domainEvents, npcProfiles, playerProfiles, populationCohorts, provinceEdges, provinces, resourceDeposits, settlements, states, stateTerritories, worlds, type Database } from '@aether/db';
+import { and, desc, eq, gt, isNull, lt, lte, or } from 'drizzle-orm';
+import { characters, characterSkills, citizenships, domainEvents, npcProfiles, officeHolders, stateOffices, playerProfiles, populationCohorts, provinceEdges, provinces, resourceDeposits, settlements, states, stateTerritories, worlds, type Database } from '@aether/db';
 import { WORLD_ID, worldClock, type CharacterDto, type EventDto, type MeDto, type ProvinceDetailDto, type WorldDto } from '@aether/shared';
 import { DomainError } from '@aether/domain';
 
@@ -12,11 +12,12 @@ export async function getWorld(db: Database): Promise<WorldDto> {
     const territories = await tx.select().from(stateTerritories).where(isNull(stateTerritories.validUntil));
     const towns = await tx.select().from(settlements);
     const cohorts = await tx.select().from(populationCohorts);
+    const now=new Date(),holders=await tx.select({stateId:stateOffices.stateId,name:characters.name,isNpc:characters.isNpc,termEndsAt:officeHolders.termEndsAt}).from(officeHolders).innerJoin(stateOffices,eq(stateOffices.id,officeHolders.officeId)).innerJoin(characters,eq(characters.id,officeHolders.characterId)).innerJoin(citizenships,and(eq(citizenships.characterId,characters.id),eq(citizenships.stateId,stateOffices.stateId))).where(and(isNull(officeHolders.endedAt),eq(characters.status,'active'),lte(officeHolders.startedAt,now),gt(officeHolders.termEndsAt,now)));
     const relation = (id: string, kind: string) => territories.find(t => t.provinceId === id && t.relation === kind)?.stateId ?? null;
     return {
       id: world.id, name: world.name, seedVersion: world.seedVersion, clock: worldClock(world.realEpoch, new Date(), world.speed),
       provinces: regions.map(p => ({ id: p.id, name: p.name, terrain: p.terrain, sovereignId: relation(p.id, 'sovereignty'), controllerId: relation(p.id, 'control'), population: cohorts.filter(c => c.provinceId === p.id).reduce((s, c) => s + c.population, 0) })),
-      states: nations.map(s => ({ id: s.id, name: s.name, kind: s.kind, color: s.color, government: s.government, capitalId: s.capitalId })),
+      states: nations.map(s => {const h=holders.find(h=>h.stateId===s.id);return { id: s.id, name: s.name, kind: s.kind, color: s.color, government: s.government, capitalId: s.capitalId,representative:h?{name:h.name,isNpc:h.isNpc,termEndsAt:h.termEndsAt.toISOString()}:null };}),
       settlements: towns.filter(t => regions.some(p => p.id === t.provinceId)).map(t => ({ ...t, stateId: relation(t.provinceId, 'sovereignty') })),
     };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });

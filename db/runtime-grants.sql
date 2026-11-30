@@ -47,3 +47,13 @@ GRANT INSERT (proposal_id,character_id,choice,cast_at) ON civic_votes TO aether_
 GRANT INSERT (id,council_id,actor_id,kind,amount,transaction_id,order_id,proposal_id) ON civic_cash_movements TO aether_app;
 GRANT INSERT (order_id,council_id,rate_bps,gross,amount) ON civic_market_levies TO aether_app;
 GRANT UPDATE (capacity) ON production_sites TO aether_app;
+
+GRANT INSERT (id,office_id,initiator_id,started_at,nomination_ends_at,voting_ends_at,eligible_count,next_attempt_at) ON state_elections TO aether_app;
+GRANT UPDATE (status,next_attempt_at,attempts,finished_at,finished_in_xid,winner_id,result) ON state_elections TO aether_app;
+GRANT INSERT (election_id,character_id,player_id) ON state_electors TO aether_app;
+GRANT INSERT (election_id,character_id,priority,manifesto,nominated_at) ON state_candidates TO aether_app;
+GRANT UPDATE (withdrawn_at) ON state_candidates TO aether_app;
+GRANT INSERT (election_id,character_id,candidate_id,cast_at) ON state_votes TO aether_app;
+GRANT INSERT (office_id,election_id,character_id,started_at,term_ends_at) ON office_holders TO aether_app;
+GRANT UPDATE (ended_at) ON office_holders TO aether_app;
+GRANT INSERT (id,state_id,actor_id,kind,amount,transaction_id,council_id,mandate_id,created_at) ON state_cash_movements TO aether_app;

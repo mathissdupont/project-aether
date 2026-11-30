@@ -1,3 +1,4 @@
+import {getStatePolitics,startStateElection,standStateElection,withdrawStateCandidacy,voteStateElection,contributeState,grantStateCouncil,resignStateOffice} from '@aether/domain/politics';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
@@ -65,7 +66,7 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.get('/api/v1/health', async c => {
     // Touch the DB to distinguish an actual ready API from a static process.
     await db.execute('select 1');
-    return c.json({ status: 'ok', milestone: 8, authMode: config.AUTH_MODE });
+    return c.json({ status: 'ok', milestone: 9, authMode: config.AUTH_MODE });
   });
   app.get('/api/v1/world', async c => c.json(await getWorld(db)));
   app.get('/api/v1/world/activity',async c=>c.json(await getWorldActivity(db)));
@@ -74,6 +75,21 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.post('/api/v1/councils/:id/proposals',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`civic-propose:${playerId}`,5,60000);return c.json(await proposeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)),201);});
   app.post('/api/v1/civic-proposals/:id/votes',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await voteCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
   app.post('/api/v1/councils/:id/contributions',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await contributeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
+  app.get('/api/v1/states/:id/politics',async c=>c.json(await getStatePolitics(db,uuid.parse(c.req.param('id')))));
+  app.get('/api/v1/me/states/:id/politics',requireSession,async c=>c.json(await getStatePolitics(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));
+  for(const action of ['elections','contributions','grants','resign'] as const)app.post('/api/v1/states/:id/'+action,requireSession,async c=>{
+    const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),body:unknown=await c.req.json(),key=receiptKey(c);
+    await consumeRateLimit(db,action==='elections'?'elections:'+playerId:'commands:'+playerId,action==='elections'?5:30,60000);
+    if(action==='contributions')return c.json(await contributeState(db,playerId,id,body,key));
+    if(action==='grants')return c.json(await grantStateCouncil(db,playerId,id,body,key));
+    z.object({}).strict().parse(body);return c.json(action==='resign'?await resignStateOffice(db,playerId,id,key):await startStateElection(db,playerId,id,key));
+  });
+  for(const action of ['candidates','withdraw','votes'] as const)app.post('/api/v1/elections/:id/'+action,requireSession,async c=>{
+    const playerId=c.get('session')!.playerId,id=uuid.parse(c.req.param('id')),body:unknown=await c.req.json(),key=receiptKey(c);await consumeRateLimit(db,'commands:'+playerId,30,60000);
+    if(action==='candidates')return c.json(await standStateElection(db,playerId,id,body,key));
+    if(action==='votes')return c.json(await voteStateElection(db,playerId,id,body,key));
+    z.object({}).strict().parse(body);return c.json(await withdrawStateCandidacy(db,playerId,id,key));
+  });
   app.get('/api/v1/provinces/:id', async c => c.json(await getProvince(db, uuid.parse(c.req.param('id')))));
   app.get('/api/v1/events', async c => {
     const query = z.object({ cursor: uuid.optional(), provinceId: uuid.optional() }).parse(c.req.query());

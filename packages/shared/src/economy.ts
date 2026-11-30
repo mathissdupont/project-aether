@@ -19,4 +19,4 @@ export type EconomyDto = {
 };
 export type MarketOrderDto = { id: string; sellerId: string; sellerName: string; isNpc: boolean; itemId: string; itemName: string; quantity: string; unitPrice: string; totalPrice: string; status: 'open' | 'filled' | 'cancelled'; createdAt: string };
 export type MarketDto = { settlementId: string; orders: MarketOrderDto[]; myOrders: MarketOrderDto[];taxRateBps?:number };
-export type EconomicResult = { characterId: string; transactionId?: string; orderId?: string; jobId?: string; deliveryId?:string;journeyId?:string;organizationId?:string;invitationId?:string;proposalId?:string };
+export type EconomicResult = { characterId: string; transactionId?: string; orderId?: string; jobId?: string; deliveryId?:string;journeyId?:string;organizationId?:string;invitationId?:string;electionId?:string;proposalId?:string };

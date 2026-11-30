@@ -1,3 +1,4 @@
+import {seedPolitics} from './politics';
 import {seedCivic} from './civic';
 import { characterLifecycle, characters, characterSkills, citizenships, domainEvents, npcProfiles, outboxEvents, populationCohorts, provinceEdges, provinces, resourceDeposits, settlements, states, stateTerritories, worlds, type Database } from '@aether/db';
 import { WORLD_ID } from '@aether/shared';
@@ -32,5 +33,6 @@ export async function seedWorld(db: Database) {
     await seedProcurement(tx);
     await seedTravel(tx);
     await seedCivic(tx);
+    await seedPolitics(tx);
   });
 }

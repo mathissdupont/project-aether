@@ -1,8 +1,28 @@
 # Project Aether HTTP API
 
+## M9 devlet seçimi ve bütçesi
+
+Sağlık yanıtı milestone **9**. Tüm yollar `/api/v1` altındadır. Kamu gözlemi dışındaki rotalar oturum, mutasyonlar CSRF/Origin, hız sınırı, aktif karakter ve UUID `Idempotency-Key` gerektirir. Bilinmeyen alanlar reddedilir; aktör, seçmen sayısı, faz süreleri ve görev yetkisi istemciden alınmaz.
+
+| Yöntem / rota | Gövde veya yanıt |
+| --- | --- |
+| GET `/states/:id/politics` | Kamu bütçesi, aktif vatandaş sayısı, görevde temsilci, son 20 seçim/aday/açık oy, yerel bütçeler ve son 20 para hareketi; kişisel haklar false. |
+| GET `/me/states/:id/politics` | Aynı veri + vatandaşlık, başlatma/adaylık/oy/katkı/harcama uygunluğu ve kendi oyu. |
+| POST `/states/:id/elections` | `{}` → 200 `{characterId,electionId}`; boş makam için vatandaş seçim açar. |
+| POST `/elections/:id/candidates` | `{priority:'infrastructure'\|'low-tax'\|'balanced',manifesto}` → adaylık; bildiri 12–400 karakter. |
+| POST `/elections/:id/withdraw` | `{}` → adaylık süresinde kendi adaylığından çekilme. |
+| POST `/elections/:id/votes` | `{candidateId}` UUID → tek değişmez açık oy. |
+| POST `/states/:id/contributions` | `{amount}` pozitif tam sayı metni → kendi cüzdanından kalıcı katkı. |
+| POST `/states/:id/grants` | `{councilId,amount}` → görevde temsilciden devlet egemenliğindeki yerel meclise gerçek para. |
+| POST `/states/:id/resign` | `{}` → kendi güncel görevinden ayrılma. |
+
+`/world` devletlerinde güncel temsilci adı, NPC işareti ve görev sonu genel alan olarak bulunur. `/councils/:id` para geçmişi gelen devlet aktarımını `state-grant` olarak gösterir. Özel hesap kimlikleri paylaşılmaz. Worker raporu `elections:{scanned,voting,resolved,void,failed,retried,skipped,hasMore}` içerir; genel zaman ilerletme/sonuç seçme endpoint'i yoktur.
+
+Hak eksikliği 403; mevcut seçim/görev, kapanmış süre, yinelenen oy ve yetersiz para 409; kaynak yokluğu 404; geçersiz gövde 400. Fazlar, NPC tercihleri, kesinti davranışı ve kapsam [POLITICS.md](POLITICS.md) içindedir.
+
 ## M8 yerel siyaset ve dünya faaliyeti
 
-Güncel sağlık yanıtı milestone **8**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
+Güncel sağlık yanıtı milestone **9**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
 
 | Yöntem / rota | Gövde veya yanıt |
 | --- | --- |
@@ -19,7 +39,7 @@ Pazar DTO'su `taxRateBps` de içerir. Alıcı brüt bedeli öder; satıcının p
 
 ## M7 kuruluş rotaları
 
-Güncel sağlık yanıtı milestone **8**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
+Güncel sağlık yanıtı milestone **9**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
 
 | Yöntem / rota | Gövde veya veri / yetki |
 | --- | --- |
@@ -113,7 +133,7 @@ GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 
 
 ## M6 seyahat
 
-Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 8'dır.
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 9'dur.
 
 | Yöntem / rota | İstek veya yanıt |
 | --- | --- |

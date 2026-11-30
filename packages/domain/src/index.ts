@@ -8,13 +8,9 @@ import { closeCharacterOrders, provisionEconomy } from './economy';
 import { cancelCharacterProduction } from './production';
 import {cancelCharacterTravel} from './travel';
 export { DomainError, recordEvent } from './core';
-export type Actor = { playerId: string; characterId: string | null; status: string | null };
-export function authorize(actor: Actor, action: 'character.retire' | 'state.manage', resource: { ownerId?: string | null; stateId?: string }, context: { citizenStateIds?: string[]; grantedPermissions?: string[] } = {}) {
-  if (!actor.characterId || actor.status !== 'active') throw new DomainError('ACTIVE_CHARACTER_REQUIRED', 'Aktif bir karakter gerekiyor.', 403);
-  if (action === 'character.retire' && actor.playerId === resource.ownerId) return;
-  if (action === 'state.manage' && resource.stateId && context.citizenStateIds?.includes(resource.stateId) && context.grantedPermissions?.includes(`state.manage:${resource.stateId}`)) return;
-  throw new DomainError('FORBIDDEN', 'Bu işlem için yetkiniz yok.', 403);
-}
+export {authorize,type Actor} from './authorization';
+import {authorize} from './authorization';
+import {prepareStateRetirement} from './politics';
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export async function createCharacter(db: Database, playerId: string, input: CharacterInput, key: string, now = new Date()) {
   return db.transaction(async tx => {
@@ -64,6 +60,7 @@ export async function retireCharacter(db: Database, playerId: string, characterI
     if (!character) throw new DomainError('CHARACTER_NOT_FOUND', 'Karakter bulunamadı.', 404);
     authorize({ playerId, characterId: character.id, status: character.status }, 'character.retire', { ownerId: character.playerId });
     await prepareOrganizationRetirement(tx,character);
+    await prepareStateRetirement(tx,character,now);
     await cancelCharacterTravel(tx,character,now);
     await closeCharacterOrders(tx, character);
     await cancelCharacterProduction(tx,character,now);

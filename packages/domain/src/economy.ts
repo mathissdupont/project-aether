@@ -73,7 +73,7 @@ export async function inventory(tx: Transaction, actor: Character, itemId: strin
   if (!row) throw new DomainError('ITEM_NOT_FOUND', 'Ürün bulunamadı.', 404);
   return row;
 }
-export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization'|'civic', reference: string, metadata: unknown = {}) {
+export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization'|'civic'|'state', reference: string, metadata: unknown = {}) {
   // All participating character rows are already locked in canonical order.
   const accounts = await tx.select().from(ledgerAccounts).where(inArray(ledgerAccounts.id, [fromId, toId].sort())).orderBy(asc(ledgerAccounts.id));
   const from = accounts.find(a => a.id === fromId), to = accounts.find(a => a.id === toId);

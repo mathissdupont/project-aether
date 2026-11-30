@@ -16,13 +16,14 @@ export async function getEconomy(db: Database, playerId: string): Promise<Econom
     if (!wallet) throw new DomainError('ECONOMY_NOT_READY', 'Ekonomi kaydı eksik. Dünya seed işlemini çalıştırın.', 409);
     const rows = await tx.select({ stock: inventories, name: items.name }).from(inventories).innerJoin(items, eq(items.id, inventories.itemId)).where(and(eq(inventories.characterId, actor.id), eq(inventories.settlementId, actor.settlementId))).orderBy(asc(items.id));
     const history = await tx.execute<{ id: string; kind: string; delta: string; occurredAt: Date | string; counterparty: string | null }>(sql`
-      SELECT t.id,t.kind,e.delta::text AS delta,t.created_at AS "occurredAt",COALESCE(c.name,s.name||' tedarik bütçesi',o.name||' ortak kasa',cs.name||' çalışma bütçesi') AS counterparty
+      SELECT t.id,t.kind,e.delta::text AS delta,t.created_at AS "occurredAt",COALESCE(c.name,s.name||' tedarik bütçesi',o.name||' ortak kasa',cs.name||' çalışma bütçesi',st.name||' kamu bütçesi') AS counterparty
       FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id
       LEFT JOIN ledger_entries other ON other.transaction_id=t.id AND other.id<>e.id
       LEFT JOIN ledger_accounts a ON a.id=other.account_id LEFT JOIN characters c ON c.id=a.character_id
       LEFT JOIN procurement_programs p ON p.account_id=a.id LEFT JOIN settlements s ON s.id=p.settlement_id
       LEFT JOIN organizations o ON o.id=a.organization_id
       LEFT JOIN local_councils cc ON cc.id=a.council_id LEFT JOIN settlements cs ON cs.id=cc.settlement_id
+      LEFT JOIN states st ON st.id=a.state_id
       WHERE e.account_id=${wallet.id} ORDER BY t.created_at DESC,t.id DESC LIMIT 50`);
     return { characterId: actor.id, settlementId: actor.settlementId, balance: wallet.balance.toString(), currency: 'birim',
       inventory: rows.map(({ stock, name }) => ({ itemId: stock.itemId, name, quantity: stock.quantity.toString(), reserved: stock.reserved.toString(), available: (stock.quantity - stock.reserved).toString(),incoming:stock.incoming.toString() })),

@@ -39,6 +39,9 @@ try {
   const council=await(await fetch(`${base}/councils/${settlementId}`)).json();assert.equal(council.settlementId,settlementId);assert.equal(council.isResident,false);
   assert.equal((await fetch(`${base}/me/councils/${settlementId}`)).status,401);
   assert.equal((await fetch(`${base}/characters`, { method: 'POST', headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
+  const stateId=world.states[0].id,politics=await(await fetch(base+'/states/'+stateId+'/politics')).json();
+  assert.equal(politics.stateId,stateId);assert.equal(politics.isCitizen,false);assert.equal(politics.canManage,false);assert(Array.isArray(politics.elections));
+  assert.equal((await fetch(base+'/me/states/'+stateId+'/politics')).status,401);
   const events = await (await fetch(`${base}/events`)).json();
   assert(events.items.length >= 9);
   assert(!(JSON.stringify(world) + JSON.stringify(events)).includes('password_hash'));
