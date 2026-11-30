@@ -1,5 +1,13 @@
 # Project Aether mimari kararları
 
+## M8 yerel karar ve kamu maliyesi
+
+`packages/domain/civic` sabit seçmen listesiyle öneri/oy/sonucu, `civic-fiscal` ise ortak ledger üzerinden katkı, satış vergisi ve kamu işçiliğini uygular. Yerel çalışma meclisinin pazar vergisi ve ortak alan kapasitesindeki yetkisi bu sürümün açık MVP varsayımıdır; vatandaşlık veya devlet yönetim biçimi yerine geçmez. Sonuç üç gerçek dakika sonrası sunucuda işlenir.
+
+Karakter → meclis → öneri/alan kilit sırası, tek açık öneri, hesap/oy tekilliği, kapalı geçmiş ve deferred denetimler aynı paranın/kararın ikinci kez uygulanmasını engeller. Sonuç işçisi meclis kilidinden sonra güncel politika sürümünü yeniden okur. Geçmiş oy ve satış snapshot'ları sonraki emeklilik/vergi değişikliklerinden bağımsızdır. Başarılı büyütme, kamu parasıyla gerçek yerel NPC hesabına işçilik ödemesini ve çalışma kapasitesini aynı commit'te değiştirir.
+
+`services/api/world-activity` yalnız genel kaynak türleri, gerçek açık satış/üretim sayıları, kamu bütçesi ve sonlu alım talebi gibi harita verileri üretir; özel stok ve hesap bilgileri istemciye gönderilmez. Arayüz bu veriyi kaynak/yol/oylama işaretleri ve bölgenin ekonomi özeti için kullanır. Ayrıntılar: [CIVIC.md](CIVIC.md).
+
 M1 dünya/kimlik kararları aşağıdadır. Para, stok, pazar ve veritabanı bütünlüğü [ECONOMY.md](ECONOMY.md), M3 süreli üretim ve işçi sözleşmesi [PRODUCTION.md](PRODUCTION.md) içinde tanımlıdır.
 
 ## Otorite ve modül sınırları

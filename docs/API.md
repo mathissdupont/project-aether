@@ -1,8 +1,25 @@
 # Project Aether HTTP API
 
+## M8 yerel siyaset ve dünya faaliyeti
+
+Güncel sağlık yanıtı milestone **8**'dir. Meclis URL'sindeki `:id` **yerleşim kimliğidir**; oy URL'sindeki kimlik öneriye aittir. Mutasyonlar aktif karakter, Origin/CSRF, rate limit ve UUID `Idempotency-Key` gerektirir. İstemci aktör, maliyet, katılım sayısı, süre veya sonuç belirleyemez.
+
+| Yöntem / rota | Gövde veya yanıt |
+| --- | --- |
+| GET `/world/activity` | 36 bölgenin kaynak türleri, kapasite/doluluk, açık satış sayısı, vergi/kamu bütçesi, açık öneri ve kalan sonlu alım talepleri; 73 güncel bağlantı. Genel, kişisel stok/bakiye/hesap bilgisi içermez. |
+| GET `/councils/:id` | Genel meclis, kamu bütçesi/hareketler ve son 20 öneri/açık oy; kişisel oy uygunluğu verilmez. |
+| GET `/me/councils/:id` | Oturuma göre `isResident`, `canPropose`, her önerinin `canVote`/`myVote` alanları. |
+| POST `/councils/:id/proposals` | `{kind:'market-tax',title,rateBps}` veya `{kind:'workshop-expansion',title}`; oran 0–1000 baz puan ve 100'ün katı; 201 `{characterId,proposalId}`. |
+| POST `/civic-proposals/:id/votes` | `{choice:'yes'\|'no'\|'abstain'}`; açılış seçmen listesinde aktif karakter, tek değişmez oy; 200 `{characterId,proposalId}`. |
+| POST `/councils/:id/contributions` | `{amount}` pozitif tam sayı metni; fiziksel konumu o yerleşimde olan karakter; 200 `{characterId,transactionId}`. |
+
+Öneri başlığı 8–120 karakterdir. Mecliste tek açık oylama; süre 720 oyun saniyesi, 4× hızda üç gerçek dakikadır. İkamet hakkı olmayan öneri/oy 403; aktif oylama, kapanmış oy, kullanılmış oy, yetersiz bakiye veya seyahat engeli 409; bulunmayan kaynak 404 döner. Genel tamamla/zaman ilerlet endpoint'i yoktur. İşçi `civic:{scanned,enacted,rejected,blocked,failed,retried,skipped,hasMore}` raporu da döndürür. [Yetki, denge ve para sözleşmesi](CIVIC.md).
+
+Pazar DTO'su `taxRateBps` de içerir. Alıcı brüt bedeli öder; satıcının payından satış anındaki oranla kesilir. Eski bitmiş satışa vergi yeniden uygulanmaz. Vergi ve kapasite kararları yalnız yerel çalışma meclisinin iki şablonudur; devlet egemenliği veya genel anayasa yetkisi vermez.
+
 ## M7 kuruluş rotaları
 
-Güncel sağlık yanıtı milestone **7**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
+Güncel sağlık yanıtı milestone **8**'dir. Aşağıdaki rotalar aktif karakter ve oturum; POST'lar ayrıca Origin/CSRF, rate limit ve `Idempotency-Key` ister. Aktör oturumdan alınır; bilinmeyen alanlar reddedilir. Tutar pozitif tam sayı metnidir. [Üyelik ve kasa sözleşmesi](ORGANIZATIONS.md).
 
 | Yöntem / rota | Gövde veya veri / yetki |
 | --- | --- |
@@ -96,7 +113,7 @@ GET `/work` oturumun aktif karakterinin yerel tedarik programını ve kendi son 
 
 ## M6 seyahat
 
-Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 7'dır.
+Tüm rotalar oturum ve aktif karakter gerektirir. Mutasyonlar aynı Origin/CSRF/rate-limit/idempotency korumasını kullanır; saat, konum, aktör ve varış durumu istemciden alınmaz. Güncel sağlık yanıtı milestone 8'dır.
 
 | Yöntem / rota | İstek veya yanıt |
 | --- | --- |

@@ -39,3 +39,11 @@ GRANT INSERT (id,organization_id,character_id,invited_by,expires_at) ON organiza
 GRANT UPDATE (status) ON organization_invitations TO aether_app;
 GRANT INSERT (id,organization_id,actor_id,subject_id,type,amount,transaction_id) ON organization_actions TO aether_app;
 GRANT INSERT (organization_id,kind) ON ledger_accounts TO aether_app;
+GRANT UPDATE (tax_rate_bps,revision) ON local_councils TO aether_app;
+GRANT INSERT (id,council_id,proposer_id,kind,title,rate_bps,target_capacity,cost,base_revision,eligible_count,started_at,due_at,next_attempt_at) ON civic_proposals TO aether_app;
+GRANT UPDATE (status,finished_at,finished_in_xid,result,next_attempt_at,attempts) ON civic_proposals TO aether_app;
+GRANT INSERT (proposal_id,character_id,player_id) ON civic_electors TO aether_app;
+GRANT INSERT (proposal_id,character_id,choice,cast_at) ON civic_votes TO aether_app;
+GRANT INSERT (id,council_id,actor_id,kind,amount,transaction_id,order_id,proposal_id) ON civic_cash_movements TO aether_app;
+GRANT INSERT (order_id,council_id,rate_bps,gross,amount) ON civic_market_levies TO aether_app;
+GRANT UPDATE (capacity) ON production_sites TO aether_app;

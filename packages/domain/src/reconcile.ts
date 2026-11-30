@@ -26,7 +26,10 @@ export async function reconcileEconomy(db: Database) {
       UNION ALL SELECT o.id FROM organizations o LEFT JOIN ledger_accounts a ON a.organization_id=o.id WHERE
         a.id IS NULL OR a.kind<>'organization' OR a.world_id<>o.world_id OR
         (o.status='active' AND ((SELECT count(*) FROM organization_memberships WHERE organization_id=o.id AND status='active' AND role='owner')<>1 OR NOT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=o.id AND character_id=o.owner_id AND status='active' AND role='owner'))) OR
-        (o.status='closed' AND (a.balance<>0 OR EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=o.id AND status='active'))) `);
+        (o.status='closed' AND (a.balance<>0 OR EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=o.id AND status='active')))
+      UNION ALL SELECT c.id FROM local_councils c LEFT JOIN ledger_accounts a ON a.council_id=c.id WHERE a.id IS NULL OR a.kind<>'civic' OR a.world_id<>c.world_id OR a.balance::numeric<>(SELECT COALESCE(sum(CASE WHEN kind='public-works' THEN -amount::numeric ELSE amount::numeric END),0) FROM civic_cash_movements WHERE council_id=c.id)
+      UNION ALL SELECT p.id FROM civic_proposals p WHERE p.eligible_count<>(SELECT count(*) FROM civic_electors WHERE proposal_id=p.id) OR (p.status='enacted' AND p.kind='workshop-expansion' AND NOT EXISTS(SELECT 1 FROM civic_cash_movements WHERE proposal_id=p.id AND amount=p.cost AND kind='public-works'))
+      UNION ALL SELECT l.order_id FROM civic_market_levies l WHERE (l.amount>0 AND NOT EXISTS(SELECT 1 FROM civic_cash_movements WHERE order_id=l.order_id AND amount=l.amount AND kind='sales-tax')) `);
     return { balanceMismatches: balances.rows.length, unbalancedPostings: postings.rows.length, inventoryMismatches: stock.rows.length, reservationMismatches: reservations.rows.length };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }

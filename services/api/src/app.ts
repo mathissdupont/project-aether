@@ -21,6 +21,8 @@ import {workDeliveryInput} from '@aether/shared/work';
 import {getTravel,startTravel,cancelTravel} from '@aether/domain/travel';
 import {travelStartInput} from '@aether/shared/travel';
 import {getOrganizations,getOrganization,createOrganization,inviteOrganization,respondOrganizationInvitation,changeOrganizationMember,organizationMoney,closeOrganization} from '@aether/domain/organizations';
+import {getCouncil,proposeCivic,voteCivic,contributeCivic} from '@aether/domain/civic';
+import {getWorldActivity} from './world-activity';
 import { createAuthAdapter, issueSession, loginLocal, registerLocal, tokenHash } from './auth';
 import { getEvents, getMe, getProvince, getWorld } from './queries';
 import type { Config } from './config';
@@ -63,9 +65,15 @@ export function createApp(db: Database, config: Config, options: { trustNeonEdge
   app.get('/api/v1/health', async c => {
     // Touch the DB to distinguish an actual ready API from a static process.
     await db.execute('select 1');
-    return c.json({ status: 'ok', milestone: 7, authMode: config.AUTH_MODE });
+    return c.json({ status: 'ok', milestone: 8, authMode: config.AUTH_MODE });
   });
   app.get('/api/v1/world', async c => c.json(await getWorld(db)));
+  app.get('/api/v1/world/activity',async c=>c.json(await getWorldActivity(db)));
+  app.get('/api/v1/councils/:id',async c=>c.json(await getCouncil(db,uuid.parse(c.req.param('id')))));
+  app.get('/api/v1/me/councils/:id',requireSession,async c=>c.json(await getCouncil(db,uuid.parse(c.req.param('id')),c.get('session')!.playerId)));
+  app.post('/api/v1/councils/:id/proposals',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`civic-propose:${playerId}`,5,60000);return c.json(await proposeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)),201);});
+  app.post('/api/v1/civic-proposals/:id/votes',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await voteCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
+  app.post('/api/v1/councils/:id/contributions',requireSession,async c=>{const playerId=c.get('session')!.playerId;await consumeRateLimit(db,`commands:${playerId}`,30,60000);return c.json(await contributeCivic(db,playerId,uuid.parse(c.req.param('id')),await c.req.json(),receiptKey(c)));});
   app.get('/api/v1/provinces/:id', async c => c.json(await getProvince(db, uuid.parse(c.req.param('id')))));
   app.get('/api/v1/events', async c => {
     const query = z.object({ cursor: uuid.optional(), provinceId: uuid.optional() }).parse(c.req.query());

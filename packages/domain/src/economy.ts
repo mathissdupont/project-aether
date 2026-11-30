@@ -1,3 +1,4 @@
+import {applyMarketLevy} from './civic-fiscal';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { characters, commandReceipts, inventories, inventoryMovements, inventoryOperations, items, ledgerAccounts, ledgerEntries, ledgerTransactions, marketOrders, playerProfiles, stockReservations, worlds,journeys, type Database, type Transaction } from '@aether/db';
@@ -72,7 +73,7 @@ export async function inventory(tx: Transaction, actor: Character, itemId: strin
   if (!row) throw new DomainError('ITEM_NOT_FOUND', 'Ürün bulunamadı.', 404);
   return row;
 }
-export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization', reference: string, metadata: unknown = {}) {
+export async function postMoney(tx: Transaction, fromId: string, toId: string, amount: bigint, actorId: string, kind: 'transfer' | 'trade' | 'issuance' | 'procurement'|'organization'|'civic', reference: string, metadata: unknown = {}) {
   // All participating character rows are already locked in canonical order.
   const accounts = await tx.select().from(ledgerAccounts).where(inArray(ledgerAccounts.id, [fromId, toId].sort())).orderBy(asc(ledgerAccounts.id));
   const from = accounts.find(a => a.id === fromId), to = accounts.find(a => a.id === toId);
@@ -175,6 +176,7 @@ export async function buySellOrderAction(tx: Transaction, actor: Character, orde
   await tx.update(stockReservations).set({ status: 'consumed' }).where(eq(stockReservations.id, reservation.id));
   await tx.update(marketOrders).set({ status: 'filled', buyerId: actor.id, transactionId: posting.id }).where(eq(marketOrders.id, order.id));
   await moveStock(tx, posting.id, actor.id, 'trade', [{ inventoryId: from.id, delta: -order.quantity, reservedDelta: -order.quantity }, { inventoryId: to.id, delta: order.quantity }]);
+  await applyMarketLevy(tx,actor.id,order);
   await privateEvent(tx, actor, 'market.filled', 'Pazar alışverişi tamamlandı.', posting.id, now);
   return { characterId: actor.id, orderId, transactionId: posting.id };
 }

@@ -4,6 +4,7 @@ import type { ProductionDto,ProductionStartInput } from '@aether/shared/producti
 import type {WorkDto,WorkDeliveryInput} from '@aether/shared/work';
 import type {TravelDto,TravelStartInput} from '@aether/shared/travel';
 import type {OrganizationsDto,OrganizationDto} from '@aether/shared/organizations';
+import type {CouncilDto,WorldActivityDto} from '@aether/shared/civic';
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -21,7 +22,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body) headers.set('Content-Type', 'application/json');
   if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
-  if (neonClient && (/^\/(me|characters|economy|market|production|work|travel|organizations|organization-invitations)(\/|$|\?)/.test(path) || path === '/auth/session')) {
+  if (neonClient && (/^\/(me|characters|economy|market|production|work|travel|organizations|organization-invitations|councils|civic-proposals)(\/|$|\?)/.test(path) || path === '/auth/session')) {
     // Better Auth JWT plugin GET /token. Never mistake an opaque session token for a JWT.
     const tokenResponse = await fetch(`${import.meta.env.VITE_NEON_AUTH_URL.replace(/\/$/, '')}/token`, { credentials: 'include', signal: AbortSignal.timeout(15000) });
     if (tokenResponse.ok) {
@@ -37,6 +38,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return result as T;
 }
 export const api = {
+  activity:()=>request<WorldActivityDto>('/world/activity'),
+  council:(id:string,personal=false)=>request<CouncilDto>(`${personal?'/me':''}/councils/${id}`),
+  civicCommand:(path:string,body:unknown,key:string)=>request<EconomicResult>(path,{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(body)}),
   organizations:(query='')=>request<OrganizationsDto>(`/organizations${query?`?q=${encodeURIComponent(query)}`:''}`),
   organization:(id:string)=>request<OrganizationDto>(`/organizations/${id}`),
   organizationCommand:(path:string,input:unknown,key:string)=>request<EconomicResult>(path,{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(input)}),

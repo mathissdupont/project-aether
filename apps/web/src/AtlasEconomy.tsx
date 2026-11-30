@@ -1,0 +1,11 @@
+import type {MeDto,WorldDto} from '@aether/shared';
+import type {WorldActivityDto} from '@aether/shared/civic';
+export function AtlasEconomy({world,activity,selected,me,onSelect,onCouncil,onWork}:{world:WorldDto;activity:WorldActivityDto;selected:string|null;me:MeDto|null;onSelect:(id:string)=>void;onCouncil:(id:string)=>void;onWork:()=>void}){
+  const r=activity.regions.find(r=>r.provinceId===selected),town=world.settlements.find(s=>s.id===r?.settlementId),local=me?.character?.settlementId===r?.settlementId;
+  if(!r||!town)return null;
+  const opportunities=activity.regions.filter(p=>p.provinceId!==selected&&p.demand.some(d=>BigInt(d.remaining)>0n)).slice(0,5);
+  return <section className="atlas-economy" aria-label="Bölgenin gerçek ekonomisi"><div className="atlas-economy-heading"><div><p className="eyebrow">SEÇİLİ YERLEŞİM</p><h2>{town.name}</h2></div><button onClick={()=>onCouncil(town.id)}>Meclisi ve bütçeyi aç</button></div><dl className="atlas-economy-facts"><div><dt>Üretim</dt><dd>{r.working} / {r.capacity} yer dolu</dd></div><div><dt>Pazar</dt><dd>{r.offers} açık satış</dd></div><div><dt>Vergi</dt><dd>%{r.taxRateBps/100}</dd></div><div><dt>Yerel bütçe</dt><dd>{BigInt(r.publicBalance).toLocaleString('tr-TR')} birim</dd></div></dl>
+    <div className="atlas-demand"><h3>Gerçek alım talepleri</h3>{r.demand.filter(d=>BigInt(d.remaining)>0n).map(d=><p key={d.itemId}><strong>{d.itemName}</strong><span>{d.remaining} adet daha · birim {d.unitPrice}</span></p>)}{!r.demand.some(d=>BigInt(d.remaining)>0n)&&<p>Yerel başlangıç talebi tükendi. Oyuncu ve NPC pazar emirleri üzerinden ticaret yapabilirsin.</p>}{local?<button className="primary" onClick={onWork}>Burada çalış ve kazan</button>:<small>Bu taleplere teslimat için yerleşime gerçekten varman gerekir. Başlangıç talepleri ortak ve sonludur.</small>}</div>
+    {!!opportunities.length&&<details><summary>Diğer yerleşimlerdeki alım talepleri</summary><div className="atlas-opportunities">{opportunities.map(p=><button key={p.provinceId} onClick={()=>onSelect(p.provinceId)}><strong>{world.settlements.find(t=>t.id===p.settlementId)?.name}</strong><span>{p.demand.filter(d=>BigInt(d.remaining)>0n).map(d=>`${d.itemName} ${d.remaining} adet`).join(' · ')}</span></button>)}</div></details>}
+  </section>;
+}

@@ -263,6 +263,52 @@ form label small { margin-top: .35rem; }
 .work-order-actions small { margin-top:.5rem; }
 .work-links { margin-top:1.5rem; }
 .economy-tabs .segments { flex-wrap:wrap;min-width:0;max-width:100%; }
+.atlas-economy { padding:1.5rem 2rem;border-top:1px solid var(--line); }
+.atlas-economy-heading { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem; }
+.atlas-economy-heading h2 { font-size:1.5rem; }
+.atlas-economy-facts { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:1rem 0;margin:0; }
+.atlas-economy-facts dt { font-size:.875rem;color:var(--muted); }
+.atlas-economy-facts dd { margin:.3rem 0 0;font-variant-numeric:tabular-nums; }
+.atlas-demand { border-top:1px solid var(--line);padding:1rem 0; }
+.atlas-demand p { display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;margin:.5rem 0; }
+.atlas-demand p span { color:var(--accent); }
+.atlas-economy details summary { cursor:pointer;color:var(--muted); }
+.atlas-opportunities { display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem;margin:1rem 0; }
+.atlas-opportunities button { text-align:left; }
+.atlas-opportunities strong,.atlas-opportunities span { display:block; }
+.atlas-opportunities span { color:var(--muted);font-size:.875rem;margin-top:.3rem; }
+@media(max-width:680px) { .atlas-economy { padding:1rem; }.atlas-economy-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.civic-view { padding:2rem;max-width:1050px;margin:auto; }
+.civic-view>label { max-width:450px; }
+.civic-section { padding:1.5rem 0;border-bottom:1px solid var(--line); }
+.civic-section h2 { font-size:1.6rem; }
+.civic-section form { max-width:560px; }
+.civic-section label { margin-bottom:1rem; }
+.civic-section button { margin:.35rem .35rem .35rem 0; }
+.civic-facts { display:flex;flex-wrap:wrap;gap:1.5rem;margin:1.25rem 0; }
+.civic-facts dt { color:var(--muted);font-size:.875rem; }
+.civic-facts dd { font:500 1.6rem var(--font-display);margin:0; }
+.civic-proposal { padding:1.25rem 0;border-top:1px solid var(--line); }
+.civic-proposal h3 { font:500 1.4rem var(--font-display);margin:0; }
+.civic-proposal-heading { display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.8rem; }
+.civic-proposal-heading>strong { color:var(--accent);font-size:.875rem; }
+.civic-tally { color:var(--accent);margin:1rem 0; }
+.civic-proposal details { margin:.75rem 0; }
+.civic-proposal summary { cursor:pointer; }
+.civic-proposal details p { font-size:.875rem;margin:.4rem 0; }
+.civic-history p { border-top:1px solid var(--line);padding:.75rem 0; }
+.civic-history strong,.civic-history span { display:block;font-size:.875rem; }
+.public-roads { pointer-events:none; }
+.public-road { fill:none;stroke:#655644;stroke-width:1.2;stroke-dasharray:3 2;opacity:.65; }
+.road-sea { stroke:#344f54;stroke-dasharray:5 4; }
+.settlement-building { fill:#d7c8a5;stroke:#414636;stroke-width:1; }
+.state-map-label { font:500 15px var(--font-display);fill:#262d25;text-anchor:middle;paint-order:stroke;stroke:#e8e0c6;stroke-width:2;pointer-events:none; }
+.economic-map-marks { pointer-events:none; }
+.resource-map-mark { fill:none;stroke:#3a4633;stroke-width:1.5; }
+.market-map-label { font:500 8px var(--font-sans);fill:#2f4035;paint-order:stroke;stroke:#e3ddbd;stroke-width:2.5; }
+.council-map-mark { fill:#e1cba2;stroke:#584b35;stroke-width:1; }
+.atlas-data-error { padding:0 1rem; }
+@media(max-width:680px) { .civic-view { padding:1rem; }.civic-proposal-heading { flex-direction:column;gap:.4rem; }.civic-facts { gap:1rem; } }
 .organizations-view { padding:2rem;max-width:1100px;margin:0 auto; }
 .organization-page-heading,.organization-detail-heading { display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1rem; }
 .organization-section { padding:1.5rem 0;border-top:1px solid var(--line); }

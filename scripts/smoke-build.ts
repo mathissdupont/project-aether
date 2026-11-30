@@ -33,6 +33,11 @@ try {
   assert.equal((await fetch(`${base}/work`)).status, 401);
   assert.equal((await fetch(`${base}/travel`)).status, 401);
   assert.equal((await fetch(`${base}/organizations`)).status, 401);
+  const activity=await(await fetch(`${base}/world/activity`)).json();
+  assert.equal(activity.regions.length,36);assert.equal(activity.routes.length,73);
+  const settlementId=world.settlements[0].id;
+  const council=await(await fetch(`${base}/councils/${settlementId}`)).json();assert.equal(council.settlementId,settlementId);assert.equal(council.isResident,false);
+  assert.equal((await fetch(`${base}/me/councils/${settlementId}`)).status,401);
   assert.equal((await fetch(`${base}/characters`, { method: 'POST', headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
   const events = await (await fetch(`${base}/events`)).json();
   assert(events.items.length >= 9);

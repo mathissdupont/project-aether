@@ -1,3 +1,4 @@
+import {seedCivic} from './civic';
 import { characterLifecycle, characters, characterSkills, citizenships, domainEvents, npcProfiles, outboxEvents, populationCohorts, provinceEdges, provinces, resourceDeposits, settlements, states, stateTerritories, worlds, type Database } from '@aether/db';
 import { WORLD_ID } from '@aether/shared';
 import map from '../../packages/shared/src/world-map.json';
@@ -30,5 +31,6 @@ export async function seedWorld(db: Database) {
     await tx.insert(outboxEvents).values(events.map(e => ({ id: stableId(`outbox:${e.id}`), eventId: e.id, createdAt: REAL_EPOCH }))).onConflictDoNothing();
     await seedProcurement(tx);
     await seedTravel(tx);
+    await seedCivic(tx);
   });
 }

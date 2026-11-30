@@ -1,5 +1,6 @@
 import { useEffect,useId, useRef, useState, type PointerEvent } from 'react';
 import type {TravelDto} from '@aether/shared/travel';
+import type {WorldActivityDto} from '@aether/shared/civic';
 import type { MapGeometry, MapPoint, WorldDto, WorldMap } from '@aether/shared';
 import mapData from '../../../packages/shared/src/world-map.json';
 const map = mapData as WorldMap;
@@ -18,8 +19,9 @@ function riverPath(points:MapPoint[]){
     path+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(d[0]-b[0])/6},${c[1]-(d[1]-b[1])/6} ${c.join(',')}`;
   }return path;
 }
-type Props = { world: WorldDto; selected: string | null; onSelect: (id: string) => void; layer: 'political' | 'terrain'; highlightedState: string | null;travel?:TravelDto|null };
-export function WorldMapView({ world, selected, onSelect, layer, highlightedState,travel }: Props) {
+type Props = { world: WorldDto; selected: string | null; onSelect: (id: string) => void; layer: 'political' | 'terrain'|'economy'; highlightedState: string | null;travel?:TravelDto|null;activity?:WorldActivityDto|null };
+export function WorldMapView({ world, selected, onSelect, layer, highlightedState,travel,activity }: Props) {
+  const [roads,setRoads]=useState(true);
   const [estimate,setEstimate]=useState<{snapshot:string|undefined;elapsed:number}>({snapshot:undefined,elapsed:0});
   const snapshot=travel?.serverNow,journeyId=travel?.active?.id;
   useEffect(()=>{if(!journeyId)return;const received=performance.now();const timer=setInterval(()=>setEstimate({snapshot,elapsed:performance.now()-received}),1000);return()=>clearInterval(timer);},[snapshot,journeyId]);
@@ -72,9 +74,10 @@ export function WorldMapView({ world, selected, onSelect, layer, highlightedStat
           if (!p) return null;
           const state = world.states.find(s => s.id === p.controllerId);
           const selectedHere = selected === p.id;
-          const fill = layer === 'terrain' ? terrainColors[p.terrain] : state?.color ?? '#91967c';
+          const fill = layer !== 'political' ? terrainColors[p.terrain] : state?.color ?? '#91967c';
           return <path key={p.id} d={paths.get(p.id)} fill={fill} fillRule="evenodd" className={`province ${selectedHere ? 'selected' : ''} ${highlightedState&&p.controllerId!==highlightedState?'province-muted':''}`} tabIndex={0} role="button" aria-label={`${p.name}, ${state?.name ?? 'Yerel topluluk'}, ${p.terrain}`} aria-pressed={selectedHere} onClick={() => { if (!drag.current?.moved) onSelect(p.id); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(p.id); } }} onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(p.id)} onBlur={() => setHover(null)}><title>{`${p.name} · ${state?.name ?? 'Yerel topluluk'}`}</title></path>;
         })}
+        {roads&&activity&&<g className="public-roads" aria-label="Kara yolları ve tekne geçişleri">{activity.routes.map(r=><polyline key={r.id} className={`public-road road-${r.kind}`} points={r.path.map(p=>p.join(',')).join(' ')}><title>{r.kind==='land'?'Kara yolu':'Tekne geçişi'}</title></polyline>)}</g>}
         <g className="terrain-relief" clipPath={`url(#${id}-land)`} aria-hidden="true">{map.geography.relief.map((mark,i)=><use key={i} href={`#${id}-${mark.kind}`} transform={`translate(${mark.at.join(' ')}) scale(${mark.size/(mark.kind==='mountain'?10:mark.kind==='forest'?4:6)})`}/>)}</g>
         <g className="river-network" clipPath={`url(#${id}-land)`} aria-hidden="true">{map.geography.rivers.map(r=><g key={r.id}><path className="river-bank" d={riverPath(r.points)} strokeWidth={r.width+1.8}/><path className="river-water" d={riverPath(r.points)} strokeWidth={r.width}/></g>)}</g>
         <g className="lake-network" aria-label="Göller">{map.geography.lakes.map(lake=><path key={lake.id} d={ringPath(lake.ring)} className="lake" role="img" aria-label={lake.name}><title>{lake.name}</title></path>)}</g>
@@ -86,10 +89,16 @@ export function WorldMapView({ world, selected, onSelect, layer, highlightedStat
           const p=world.provinces.find(p=>p.id===feature.properties.id);if(!p)return null;
           const capital=world.states.some(s=>s.capitalId===p.id),[x,y]=feature.properties.label;
           return <g key={p.id} className={highlightedState&&p.controllerId!==highlightedState?'province-muted':''}>
-            {capital?<path className="capital-mark" d={`M${x} ${y-18}l4 4-4 4-4-4Z`}/>:<rect className="settlement-mark" x={x-1.7} y={y-15} width="3.4" height="3.4"/>}
+            <g transform={`translate(${x} ${y-18})`} className="settlement-building">{capital?<path d="M-8 7V-4h3v3h3v-5h4v5h3v-3h3V7ZM-2 7V2h4v5"/>:<path d="M-7 7V-1L0-7L7-1V7ZM-9-1L0-9L9-1M-2 7V2h4v5"/>}</g>
             <text x={x} y={y+4} className={`province-label ${selected===p.id?'is-selected':''}`}>{p.name}</text>
           </g>;
         })}</g>}
+        {layer==='political'&&world.states.map(s=>{const p=map.features.find(f=>f.properties.id===s.capitalId)!;return <text className="state-map-label" key={s.id} x={p.properties.label[0]} y={p.properties.label[1]-36} aria-hidden="true">{s.name}</text>;})}
+        {activity&&map.features.map(f=>{const r=activity.regions.find(r=>r.provinceId===f.properties.id);if(!r)return null;const [x,y]=f.properties.label;return <g key={r.provinceId} className="economic-map-marks">
+          {layer==='economy'&&r.resources.map((resource,i)=><g key={resource} transform={`translate(${x-10+i*20} ${y+20})`} className="resource-map-mark" role="img" aria-label={`${resource} kaynağı`}><title>{resource}</title>{resource==='Tahıl'?<path d="M0 7V-7M0-3L-4-6M0 0L4-4M0 3L-4 0M0 6L4 2"/>:resource==='Odun'?<path d="M0 7V2M-6 2L0-8L6 2ZM-4-2L0-9L4-2"/>:resource==='Hayvan'?<path d="M-6 2V-4H2L6-8L8-6L5-2V3M-6 0H5M-4 2V7M3 2V7"/>:resource==='Araç'?<path d="M-6 7L4-5M-3-8L7 1L9-2L0-10"/>:<path d="M-7 5L-4-4L1-7L6-2L8 5ZM-4-4L0 3L6-2M0 3V5"/>}</g>)}
+          {(r.offers>0||r.working>0)&&<text x={x+12} y={y-12} className="market-map-label" aria-hidden="true">{r.offers>0?`${r.offers} satış`:''}{r.working>0?` · ${r.working}/${r.capacity} iş`:''}</text>}
+          {r.openProposalId&&<g transform={`translate(${x-17} ${y-18})`} className="council-map-mark" role="img" aria-label="Yerel mecliste açık oylama"><path d="M-5-7H5V7H-5ZM-2-3H2M-2 0H2M-2 3H1"/><title>Açık meclis oylaması</title></g>}
+        </g>;})}
         {view.zoom>1.3&&names&&map.geography.lakes.map(lake=><text key={lake.id} x={lake.label[0]} y={lake.label[1]} className="lake-label" aria-hidden="true">{lake.name}</text>)}
       </g>
       <g className="compass" transform="translate(884 87)" aria-hidden="true"><path d="M0-23V23M-15 0H15M0-23l-5 13h10Z"/><text y="-31" textAnchor="middle">K</text><circle r="18" fill="none" opacity=".5"/></g>
@@ -100,7 +109,7 @@ export function WorldMapView({ world, selected, onSelect, layer, highlightedStat
   </div>;
   const [expanded,setExpanded]=useState(false);
   return <>
-    <div className="map-view-actions"><span>Fiziki coğrafya · {layer==='terrain'?'Arazi renkleri':'Siyasi sınırlar'}</span><button onClick={()=>{setExpanded(true);dialogRef.current?.showModal();}}>Haritayı büyüt</button></div>
+    <div className="map-view-actions"><span>{layer==='economy'?'Kaynaklar · Pazar ve üretim hareketliliği':layer==='terrain'?'Fiziki coğrafya · Arazi renkleri':'Devletler · Yerel meclisler'}</span><button aria-pressed={roads} onClick={()=>setRoads(!roads)}>Yollar</button><button onClick={()=>{setExpanded(true);dialogRef.current?.showModal();}}>Haritayı büyüt</button></div>
     {!expanded&&atlas}
     <dialog ref={dialogRef} className="atlas-dialog" aria-label="Geniş dünya haritası" onCancel={()=>setExpanded(false)} onClose={()=>setExpanded(false)}><div className="atlas-dialog-bar"><span>Aether dünya atlası</span><button onClick={()=>{dialogRef.current?.close();setExpanded(false);}}>Haritayı kapat</button></div>{expanded&&atlas}</dialog>
   </>;
